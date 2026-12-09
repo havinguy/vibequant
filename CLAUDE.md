@@ -43,21 +43,38 @@ Open-source Python research-integrity library for Vietnamese equities. Name: `vi
 - Nothing that describes the private study repo's internals (its commits, branches, data folders, vendor
   endpoints) or private gate paths and hashes may appear in a tracked file or commit message. Write those
   details to `private/LOG_private.md`; the public `LOG.md` gets a sanitized entry.
-- When a new private hash, branch or path appears, add it to `private/leak_patterns.txt`.
+- When a new private hash, branch, path or name appears, add it to `private/leak_patterns.txt` (one
+  extended regex per line, case-insensitive; prefix `@names ` for a pattern CLAUDE.md may contain).
+- No private string may appear in any tracked file, the guard scripts included: every sensitive pattern
+  lives only in `private/leak_patterns.txt`.
 
-## Data-leak guard
-- `.githooks/pre-commit` blocks staged `.csv/.parquet/.xlsx/.tar.gz/.zip` files over 200 KB, and any
-  file under a directory named `raw*`/`prices*` (or with a `raw`/`prices` token, e.g. `data/raw_kbs/`).
-  Paths under `src/vibequant/reference/` are exempt from these two rules.
-- It also blocks anything under `private/`, any staged file whose content names the private study repo
-  (CLAUDE.md exempt: its house rules must name the forbidden source), and any staged file matching a
-  pattern in `private/leak_patterns.txt`.
-- It is active only after `git config core.hooksPath .githooks`. **That setting does not survive a
-  clone**: run it again in every new clone.
-- Never bypass it with `--no-verify`. If the guard is wrong, fix it in its own commit and say why.
+## Data-leak guard (three layers)
+1. **Local pre-commit** (`.pre-commit-config.yaml`, two local hooks):
+   - `scripts/check_generic.sh`: nothing under `private/`; no `data/` directory at any depth; no
+     directory named `raw*`/`prices*` or with a `raw`/`prices` token (e.g. `raw_kbs/`); no
+     `.csv/.parquet/.xlsx/.tar.gz/.zip` over 200 KB. `src/vibequant/reference/` is exempt from the last
+     two rules only.
+   - `scripts/check_private_patterns.sh`: staged content must not match `private/leak_patterns.txt`
+     (`@names` patterns may appear in CLAUDE.md). Skipped on clones without `private/`.
+2. **CI** (`.github/workflows/ci.yml`, job `guard`): `scripts/check_generic.sh --all` on every push and
+   pull request. Generic rules only; CI never sees the private patterns.
+3. **Before the repo is ever made public:** `scripts/prepublish_scan.sh` must exit 0. It scans every
+   ref's full history (`git log --all -p`) against `private/leak_patterns.txt` and the generic rules.
+
+**Setup in every clone** (the hook is not active until `pre-commit install` has run):
+```
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.lock
+.venv/bin/python -m pip install -e . --no-deps
+.venv/bin/pre-commit install
+```
+- pip: normal TLS only. Never use `--trusted-host` or disable certificate verification. Versions are
+  pinned in `requirements-dev.lock`; change a pin only in its own commit.
+- Never bypass the hooks with `--no-verify`. If a guard is wrong, fix it in its own commit and say why.
 
 ## Stack and layout
-- Python >= 3.10, pandas, numpy; dev: pytest, ruff. `src/` layout: `src/vibequant/`.
+- Python >= 3.10 declared, but the pinned environment and CI use Python 3.13 (see private/QUESTIONS.md);
+  pandas, numpy; dev: pytest, ruff, pre-commit. `src/` layout: `src/vibequant/`.
 - Planned modules (outline §2): calendar, returns, limits, membership, futures, integrity,
   sources, scaffold. New modules beyond §2 need a written v0.2 decision.
 - No GitHub remote yet. Do not create one or push until Harry says so.

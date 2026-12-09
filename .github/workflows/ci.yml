@@ -5,19 +5,28 @@ on:
   pull_request:
 
 jobs:
-  test:
+  guard:
+    name: Data-leak guard (generic checks only)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      # Generic rules only: nothing under private/, no data/ or raw/prices directories, no data file
+      # over 200 KB. The private-pattern check cannot run here: its patterns never leave the local Mac.
+      - name: Generic checks over every tracked file
+        run: bash scripts/check_generic.sh --all
+
+  test:
+    name: Lint and tests (Python 3.13, pinned)
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python-version }}
-      - name: Install
-        run: python -m pip install -e ".[dev]"
+          python-version: "3.13"
+      - name: Install from the lockfile
+        run: |
+          python -m pip install -r requirements-dev.lock
+          python -m pip install -e . --no-deps
       - name: Lint (ruff)
         run: ruff check .
       - name: Test (pytest)

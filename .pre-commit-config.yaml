@@ -1,0 +1,18 @@
+# vibequant local guards. After cloning: create the venv, install from requirements-dev.lock, then run
+# `pre-commit install` (see CLAUDE.md, "Data-leak guard"). Both hooks are local scripts: no network needed.
+minimum_pre_commit_version: "3.5.0"
+repos:
+  - repo: local
+    hooks:
+      - id: vibequant-generic-guard
+        name: vibequant generic guard (private/, data/, raw/prices dirs, data files > 200 KB)
+        entry: scripts/check_generic.sh
+        language: script
+        pass_filenames: true
+        stages: [pre-commit]
+      - id: vibequant-private-patterns
+        name: vibequant private-pattern guard (local only; reads private/leak_patterns.txt)
+        entry: scripts/check_private_patterns.sh
+        language: script
+        pass_filenames: true
+        stages: [pre-commit]

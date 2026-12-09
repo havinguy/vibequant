@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# vibequant pre-publication scan. Must exit 0 before this repo is ever made public.
+#
+# Usage: scripts/prepublish_scan.sh [--show]
+#   --show   also print the matching history lines (local terminal only; never paste them anywhere public)
+#
+# Exit codes: 0 clean, 1 at least one hit, 2 cannot run (e.g. private/leak_patterns.txt missing).
+#
+# What it scans (every ref: branches, tags, stash):
+#   S1  every pattern in private/leak_patterns.txt against `git log --all -p --text` (all diffs and
+#       commit messages). "@names " patterns may appear in CLAUDE.md (same rule as the local hook), so for
+#       those the CLAUDE.md diffs are excluded; commit messages are always scanned.
+#   S2  the generic path rules (scripts/check_generic.sh G1-G3) against every path in every commit's tree.
+#   S3  the generic size rule (G4) against every data-file blob ever committed.
+
+cd "$(git rev-parse --show-toplevel)" || exit 2
+PF="private/leak_patterns.txt"
+LIMIT=204800
+show=0
+[ "${1:-}" = "--show" ] && show=1
+
+if [ ! -f "$PF" ]; then
+  echo "cannot run: $PF not found. The scan needs the private patterns." >&2
+  exit 2
+fi
+
+hits=0
+
+# S1: private patterns against the full history
+lineno=0
+while IFS= read -r line; do
+  lineno=$((lineno + 1))
+  case "$line" in
+    '' | \#*) continue ;;
+  esac
+  if [ "${line#@names }" != "$line" ]; then
+    pat=${line#@names }
+    n_diff=$(git log --all -p --text --format= -- . ':(exclude)CLAUDE.md' | grep -ciE -e "$pat")
+    n_msg=$(git log --all --format=%B | grep -ciE -e "$pat")
+    n=$((n_diff + n_msg))
+    scope="history outside CLAUDE.md + commit messages"
+  else
+    pat=$line
+    n=$(git log --all -p --text | grep -ciE -e "$pat")
+    scope="full history"
+  fi
+  if [ "$n" -gt 0 ]; then
+    echo "HIT [S1] pattern on line $lineno of $PF: $n matching line(s) in $scope" >&2
+    hits=$((hits + 1))
+    if [ "$show" -eq 1 ]; then
+      for c in $(git rev-list --all); do
+        if [ "$scope" = "full history" ]; then
+          git show --text --format='%B' "$c"
+        else
+          git show --text --format='%B' "$c" -- . ':(exclude)CLAUDE.md'
+        fi | grep -iE -e "$pat" | sed "s/^/  ${c:0:7}: /" >&2
+      done
+    fi
+  fi
+done < "$PF"
+
+# S2: generic path rules against every path in every commit
+if ! git rev-list --all | while IFS= read -r c; do git ls-tree -r --name-only "$c"; done | sort -u \
+    | bash scripts/check_generic.sh --paths-only; then
+  echo "HIT [S2] a path in history breaks a generic rule (see BLOCKED lines above)" >&2
+  hits=$((hits + 1))
+fi
+
+# S3: generic size rule against every data-file blob in history
+big=$(git rev-list --objects --all \
+  | git cat-file --batch-check='%(objecttype) %(objectsize) %(rest)' \
+  | awk -v lim="$LIMIT" '$1 == "blob" && $2 > lim {
+      p = tolower(substr($0, index($0, $3)))
+      if (p ~ /\.(csv|parquet|xlsx|zip)$/ || p ~ /\.tar\.gz$/) {
+        if (p !~ /^src\/vibequant\/reference\//) print $2 " bytes: " substr($0, index($0, $3))
+      }
+    }')
+if [ -n "$big" ]; then
+  echo "HIT [S3] data file(s) over $LIMIT bytes in history:" >&2
+  printf '%s\n' "$big" >&2
+  hits=$((hits + 1))
+fi
+
+if [ "$hits" -ne 0 ]; then
+  echo "prepublish scan FAILED: $hits check(s) with hits. Do not publish." >&2
+  exit 1
+fi
+echo "prepublish scan passed: no private pattern, path or size hit in any ref's history."
+exit 0
