@@ -44,7 +44,9 @@ Open-source Python research-integrity library for Vietnamese equities. Name: `vi
   endpoints) or private gate paths and hashes may appear in a tracked file or commit message. Write those
   details to `private/LOG_private.md`; the public `LOG.md` gets a sanitized entry.
 - When a new private hash, branch, path or name appears, add it to `private/leak_patterns.txt` (one
-  extended regex per line, case-insensitive; prefix `@names ` for a pattern CLAUDE.md may contain).
+  extended regex per line, matched case-sensitively; prefix `@names ` for a pattern CLAUDE.md may
+  contain). List identifiers only, never generic phrases: "foreign flow", "foreign flows" and
+  "foreign investor flow" must stay allowed. `tests_private/test_leak_patterns.py` checks both directions.
 - No private string may appear in any tracked file, the guard scripts included: every sensitive pattern
   lives only in `private/leak_patterns.txt`.
 

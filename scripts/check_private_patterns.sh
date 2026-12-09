@@ -4,9 +4,10 @@
 #
 # Usage: scripts/check_private_patterns.sh FILE...   (pre-commit passes the staged files)
 #
-# Pattern file format: one extended regex per line, matched case-insensitively; blank lines and lines
-# starting with # are ignored. A line starting with "@names " holds a pattern that CLAUDE.md may contain
-# (its house rules must name the forbidden sources); every other pattern applies to every file.
+# Pattern file format: one extended regex per line, matched CASE-SENSITIVELY, so identifiers are blocked
+# while generic lower-case phrases are not; blank lines and lines starting with # are ignored. A line
+# starting with "@names " holds a pattern that CLAUDE.md may contain (its house rules must name the
+# forbidden sources); every other pattern applies to every file.
 
 cd "$(git rev-parse --show-toplevel)" || exit 2
 PF="private/leak_patterns.txt"
@@ -24,7 +25,7 @@ for path in "$@"; do
   [ -f "$path" ] || continue
   if [ "$path" = "CLAUDE.md" ]; then pats=$strict_patterns; else pats=$all_patterns; fi
   [ -n "$pats" ] || continue
-  if grep -qiE -f <(printf '%s\n' "$pats") -- "$path"; then
+  if grep -qE -f <(printf '%s\n' "$pats") -- "$path"; then
     echo "BLOCKED [P1 matches a pattern in $PF]: $path" >&2
     blocked=1
   fi

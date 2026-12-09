@@ -95,7 +95,12 @@ def test_generic_paths_only_mode(repo):
 
 # ---- private patterns (local only) ---------------------------------------------------------------
 
-PATTERNS = "# dummy patterns for tests\ns3cr3t-token\n@names dummy[-_ ]?repo\n"
+# Mirrors the real pattern file's structure with dummy identifiers (case-sensitive identifiers only).
+PATTERNS = (
+    "# dummy patterns for tests\n"
+    "@names Dummy-Repo\n@names ~/Dummy-Repo\nexample-user/Dummy-Repo\n"
+    "feature/branch-xyzzy\n0123abc\nvendor_feed_\ns3cr3t-token\n"
+)
 
 
 def test_private_check_skips_without_pattern_file(repo):
@@ -106,10 +111,23 @@ def test_private_check_skips_without_pattern_file(repo):
 @pytest.mark.parametrize(
     "rel,text,expected",
     [
-        ("notes.md", "contains S3CR3T-TOKEN here\n", 1),
-        ("notes.md", "mentions Dummy-Repo\n", 1),
-        ("notes.md", "nothing sensitive\n", 0),
-        ("CLAUDE.md", "rule: never copy dummy-repo data\n", 0),
+        # each identifier is blocked
+        ("notes.md", "see Dummy-Repo\n", 1),
+        ("notes.md", "cd ~/Dummy-Repo\n", 1),
+        ("notes.md", "github.com/example-user/Dummy-Repo\n", 1),
+        ("notes.md", "branch feature/branch-xyzzy\n", 1),
+        ("notes.md", "pinned at 0123abc\n", 1),
+        ("notes.md", "path data/vendor_feed_2026/x\n", 1),
+        ("notes.md", "contains s3cr3t-token here\n", 1),
+        # generic phrases and other casings pass (matching is case-sensitive)
+        ("notes.md", "a dummy repo\n", 0),
+        ("notes.md", "dummy repos\n", 0),
+        ("notes.md", "dummy investor repo\n", 0),
+        ("notes.md", "lower-case dummy-repo\n", 0),
+        ("notes.md", "S3CR3T-TOKEN\n", 0),
+        # CLAUDE.md may contain @names patterns only
+        ("CLAUDE.md", "rule: never copy Dummy-Repo data from ~/Dummy-Repo\n", 0),
+        ("CLAUDE.md", "github.com/example-user/Dummy-Repo\n", 1),
         ("CLAUDE.md", "leaks s3cr3t-token\n", 1),
     ],
 )
@@ -151,7 +169,7 @@ def test_prepublish_finds_secret_removed_later(repo):
 def test_prepublish_names_pattern_in_commit_message_is_a_hit(repo):
     write(repo, "private/leak_patterns.txt", PATTERNS)
     write(repo, "src/vibequant/ok.py")
-    commit(repo, "copied from dummy-repo")
+    commit(repo, "copied from Dummy-Repo")
     assert run(repo, "prepublish_scan.sh") == 1
 
 

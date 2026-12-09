@@ -7,7 +7,7 @@
 # Exit codes: 0 clean, 1 at least one hit, 2 cannot run (e.g. private/leak_patterns.txt missing).
 #
 # What it scans (every ref: branches, tags, stash):
-#   S1  every pattern in private/leak_patterns.txt against `git log --all -p --text` (all diffs and
+#   S1  every pattern in private/leak_patterns.txt (case-sensitive) against `git log --all -p --text` (all diffs and
 #       commit messages). "@names " patterns may appear in CLAUDE.md (same rule as the local hook), so for
 #       those the CLAUDE.md diffs are excluded; commit messages are always scanned.
 #   S2  the generic path rules (scripts/check_generic.sh G1-G3) against every path in every commit's tree.
@@ -35,13 +35,13 @@ while IFS= read -r line; do
   esac
   if [ "${line#@names }" != "$line" ]; then
     pat=${line#@names }
-    n_diff=$(git log --all -p --text --format= -- . ':(exclude)CLAUDE.md' | grep -ciE -e "$pat")
-    n_msg=$(git log --all --format=%B | grep -ciE -e "$pat")
+    n_diff=$(git log --all -p --text --format= -- . ':(exclude)CLAUDE.md' | grep -cE -e "$pat")
+    n_msg=$(git log --all --format=%B | grep -cE -e "$pat")
     n=$((n_diff + n_msg))
     scope="history outside CLAUDE.md + commit messages"
   else
     pat=$line
-    n=$(git log --all -p --text | grep -ciE -e "$pat")
+    n=$(git log --all -p --text | grep -cE -e "$pat")
     scope="full history"
   fi
   if [ "$n" -gt 0 ]; then
@@ -53,7 +53,7 @@ while IFS= read -r line; do
           git show --text --format='%B' "$c"
         else
           git show --text --format='%B' "$c" -- . ':(exclude)CLAUDE.md'
-        fi | grep -iE -e "$pat" | sed "s/^/  ${c:0:7}: /" >&2
+        fi | grep -E -e "$pat" | sed "s/^/  ${c:0:7}: /" >&2
       done
     fi
   fi

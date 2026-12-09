@@ -102,3 +102,59 @@ VN25 clone (deletion) and the `~/.ai-memory` handoff. Every sandbox-off command 
 writes to this repo, the `/tmp` clone, a pip install, and the handoff commit.
 
 **Next:** Harry reviews the inventory (P1 gate). No remote yet.
+
+## 2026-12-08 — Layered leak guard (P2 not started)
+
+**Done**
+- Replaced the single in-repo hook with three layers:
+  1. **Local pre-commit** (`.pre-commit-config.yaml`): `scripts/check_generic.sh` (no `private/`, no
+     `data/` directories, no raw/prices directories, no data file over 200 KB) and
+     `scripts/check_private_patterns.sh` (patterns read only from the gitignored
+     `private/leak_patterns.txt`; no private string is in any tracked file, the scripts included).
+  2. **CI** job `guard`: the generic checks over every tracked file on every push and pull request.
+  3. **`scripts/prepublish_scan.sh`**: full history of every ref against the private patterns and the
+     generic rules. Must exit 0 before the repo is ever made public. Current result: exit 0.
+- Private patterns narrowed at Harry's request: case-sensitive identifiers only. Generic phrases
+  ("foreign flow", "foreign flows", "foreign investor flow") are allowed.
+- Robustness fix: `check_generic.sh` no longer splits paths with a bash here-string (it needs a temp file;
+  when that failed inside the sandbox, the directory rules silently passed).
+- Environment: project venv `.venv/` (gitignored) and pinned `requirements-dev.lock` (Python 3.13). pip
+  used normal TLS only. The CI test job installs from the lock on Python 3.13; the lock does not install
+  on 3.10 (open question).
+
+**Evidence**
+- Parity test before the switch (old hook vs new scripts, same planted files): identical on all 18
+  shared cases; the 2 differences are the new rules (`data/` directory, stricter name matching).
+- Switch-over: `core.hooksPath` unset and `pre-commit install` run in one command, no commit in between.
+- Planted-path test through the installed hook (only the planted file staged each time):
+
+| Planted file | Expected | Exit |
+|---|---|---|
+| `big.csv` (256,000 B) | block | 1 |
+| `data/raw/x.txt` | block | 1 |
+| `data/raw_kbs/y.txt` | block | 1 |
+| `data/prices/a.txt` | block | 1 |
+| `snapshots_raw/s.txt` | block | 1 |
+| `src/vibequant/reference/big_ref.csv` (256,000 B) | pass | 0 |
+| `src/vibequant/reference/small.csv` | pass | 0 |
+| `src/vibequant/drawdown.py` | pass | 0 |
+| `tests/fixtures/small.csv` | pass | 0 |
+| `tests/fixtures/medium.csv` (100,000 B) | pass | 0 |
+| `private/test_private.md` | block | 1 |
+| note naming the private repo | block | 1 |
+| note with a private commit hash | block | 1 |
+| `tests/data/x.txt` | block | 1 |
+| provenance header citing a public repo commit | pass | 0 |
+
+- A real `git commit` with `data/raw/x.txt` staged was refused (exit 1, HEAD unchanged).
+- Tests: `tests/test_guard.py` (dummy identifiers; generic phrases pass, each identifier blocked,
+  CLAUDE.md exemption) plus the smoke test: 38 passed. `tests_private/test_leak_patterns.py` (gitignored,
+  real identifiers): 14 passed. ruff clean.
+- Side effect: `pre-commit install` created `~/.cache/pre-commit` (a lock file and an empty database),
+  outside the approved list. Left untouched; reported to Harry. Later hook runs in this session used a
+  cache folder inside `.venv/` instead.
+
+**Sandbox:** off only for the four items Harry approved (this repo, the venv and pip install, `pre-commit
+install`, the handoff). Command list in `private/LOG_private.md`.
+
+**Next:** Harry reviews the inventory (P1 gate) and the new questions. No remote yet.

@@ -22,7 +22,8 @@ paths_only=0
 blocked=0
 
 check_path() {
-  local path=$1 lower dir s size
+  local path=$1 lower dir s size rest
+  local -a segs
   lower=$(printf '%s' "$path" | tr '[:upper:]' '[:lower:]')
 
   case "$lower" in
@@ -33,23 +34,31 @@ check_path() {
       ;;
   esac
 
+  # Split the directory part into segments with plain string operations. (A here-string needs a temp
+  # file; if that fails, the directory rules would silently pass.)
   dir=$(dirname "$lower")
+  segs=()
   if [ "$dir" != "." ]; then
-    IFS='/' read -r -a segs <<< "$dir"
-    for s in "${segs[@]}"; do
-      if [ "$s" = "data" ]; then
-        echo "BLOCKED [G2 data/ directory]: $path" >&2
-        blocked=1
-        break
-      fi
+    rest="$dir/"
+    while [ -n "$rest" ]; do
+      segs+=("${rest%%/*}")
+      rest=${rest#*/}
     done
   fi
+
+  for s in "${segs[@]}"; do
+    if [ "$s" = "data" ]; then
+      echo "BLOCKED [G2 data/ directory]: $path" >&2
+      blocked=1
+      break
+    fi
+  done
 
   case "$lower" in
     src/vibequant/reference/*) return ;;
   esac
 
-  if [ "$dir" != "." ]; then
+  if [ "${#segs[@]}" -gt 0 ]; then
     for s in "${segs[@]}"; do
       case "$s" in
         raw* | prices* | *_raw | *-raw | *.raw | *_raw_* | *-raw-* | *.raw.* | \
