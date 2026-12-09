@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# vibequant data-leak guard (P0). Second line of defence behind the CLAUDE.md "no price data" rule.
+#
+# Blocks a commit if any staged added/copied/modified/renamed file is:
+#   1. a .csv / .parquet / .xlsx / .tar.gz / .zip file whose STAGED size is over 200 KB, or
+#   2. under a directory whose name starts with "raw" or "prices", or contains a "raw"/"prices"
+#      token separated by _ - . (e.g. data/raw/, data/raw_kbs/, snapshots_raw/, vn30-prices/).
+#      Directory segments are matched, not substrings: src/vibequant/drawdown.py is NOT blocked.
+# Paths under src/vibequant/reference/ are exempt from both rules (shipped HOSE reference data).
+# Deleting a file is never blocked.
+#
+# Activate with: git config core.hooksPath .githooks   (does not survive a clone; re-run it).
+# Never bypass with --no-verify. If a rule is wrong, fix it in its own commit and say why.
+
+LIMIT=204800  # 200 KB
+blocked=0
+
+while IFS= read -r -d '' path; do
+  case "$path" in
+    src/vibequant/reference/*) continue ;;
+  esac
+  lower=$(printf '%s' "$path" | tr '[:upper:]' '[:lower:]')
+
+  # Rule 1: data-file extensions over the size limit (size of the staged blob, not the working file)
+  case "$lower" in
+    *.csv | *.parquet | *.xlsx | *.tar.gz | *.zip)
+      size=$(git cat-file -s ":$path" 2>/dev/null || echo 0)
+      if [ "$size" -gt "$LIMIT" ]; then
+        echo "pre-commit BLOCKED (data file $size bytes > $LIMIT): $path" >&2
+        blocked=1
+      fi
+      ;;
+  esac
+
+  # Rule 2: any directory segment that names raw or price data
+  dir=$(dirname "$lower")
+  if [ "$dir" != "." ]; then
+    IFS='/' read -r -a segs <<< "$dir"
+    for s in "${segs[@]}"; do
+      case "$s" in
+        raw* | prices* | *_raw | *-raw | *.raw | *_raw_* | *-raw-* | *.raw.* | \
+        *_prices | *-prices | *.prices | *_prices_* | *-prices-* | *.prices.*)
+          echo "pre-commit BLOCKED (raw/prices directory '$s'): $path" >&2
+          blocked=1
+          break
+          ;;
+      esac
+    done
+  fi
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+if [ "$blocked" -ne 0 ]; then
+  echo "Commit refused by the vibequant data-leak guard (.githooks/pre-commit). See CLAUDE.md." >&2
+  exit 1
+fi
+exit 0

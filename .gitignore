@@ -1,0 +1,19 @@
+# Data-leak guards (house rules: no price data, ever)
+tests_private/
+data/raw/
+*.parquet
+*.tar.gz
+.env
+
+# Python / tooling
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# OS / editor
+.DS_Store
