@@ -49,3 +49,28 @@ full session notes (private-repo details, private gate paths and hashes) are in 
   criterion) cannot be shown yet.
 
 **Next:** P1 inventory (read-only).
+
+## 2026-12-08 — P1 inventory (Claude Code, local Mac session; read-only on all source repos)
+
+**Done**
+- Read the four source repos at pinned commits (overnight-effect, vn30-index-effect, a private study
+  repo, and VN25) and wrote the inventory: code items by proposed module, a reference-data table, a
+  private reproduction-gate plan, risks, and a proposed v0.1 cut.
+- The inventory and the open questions are in `private/` (gitignored), because they describe a private
+  repo's internals and private gate paths. Full session notes: `private/LOG_private.md`.
+- Method: AST listing of every function and class (no imports, no scripts run); three Haiku Explore
+  agents read the function bodies; key claims spot-checked; all dataset counts, dates and hashes computed
+  directly. Gemini was not used.
+
+**Findings that are safe to state publicly**
+- No holiday list or session-time table exists in any source repo; existing calendars are derived from
+  vendor bar dates. Both tables have to be built from HOSE notices.
+- VN30 point-in-time membership: 22 of 53 snapshots are fully backed by HOSE documents. Where HOSE
+  figures exist, 133 of 180 interpolated share counts and 57 of 180 free-float values differ from them.
+- The price-band table and the pre-2018 membership cite brokers or press, not HOSE.
+- The 0.9970 VN30 tracking correlation uses latest share counts; the point-in-time-shares variant gives
+  0.9927.
+
+**Not done (by instruction):** P2 not started. No source repo touched.
+
+**Next:** Harry reviews the inventory; the P1 gate is his.
