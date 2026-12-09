@@ -74,3 +74,31 @@ full session notes (private-repo details, private gate paths and hashes) are in 
 **Not done (by instruction):** P2 not started. No source repo touched.
 
 **Next:** Harry reviews the inventory; the P1 gate is his.
+
+## 2026-12-08 — Fix-ups before the inventory review (P2 not started)
+
+**Done**
+- **Rename:** `vnq` → `vibequant` (folder `~/vibequant`, package `src/vibequant`, pyproject name, CLAUDE.md,
+  hook, handoff file). No CLI exists yet; the `vibequant` CLI is planned for P4. The project outline was
+  replaced with the vibequant version and is kept in `private/design-doc.md`.
+- **Private split:** the outline, inventory, open questions and full session notes live in `private/`
+  (gitignored). This log keeps sanitized entries only.
+- **History rebuilt** (approved by Harry; nothing had been pushed): the P0 and P1 commits were recreated
+  with the same messages and dates so that no private file or private-repo detail appears in any tracked
+  commit. A recovery bundle of the old history is kept in `private/`.
+- **Leak guard:** the pre-commit hook now also blocks anything under `private/`, files whose content names
+  the private study repo (CLAUDE.md exempt), and files matching patterns in `private/leak_patterns.txt`.
+  Tested with 17 planted cases: every intended block exited 1, every intended pass exited 0, and a real
+  commit carrying a private hash was refused.
+- **overnight-effect check** (read-only, no fetch): GitHub `main` = local `main` = `2d6d993`. The
+  first-night fix (`6ab59cf`, extended in `cf195fb`) and the splice guard (`476e99c`) are ancestors of it,
+  so the inventory pins do not change. Only one clone exists on this Mac.
+- Deleted the temporary VN25 clone in `/tmp`.
+- CLAUDE.md rule 9: "Never disable the sandbox or bypass approvals without asking Harry first."
+
+**Sandbox:** Harry approved turning it off for exactly three places this session: this repo, the `/tmp`
+VN25 clone (deletion) and the `~/.ai-memory` handoff. Every sandbox-off command stayed inside that list
+(full list in `private/LOG_private.md`). The earlier P0/P1 session had turned it off without asking, for
+writes to this repo, the `/tmp` clone, a pip install, and the handoff commit.
+
+**Next:** Harry reviews the inventory (P1 gate). No remote yet.

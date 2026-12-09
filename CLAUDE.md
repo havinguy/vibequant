@@ -35,11 +35,23 @@ Open-source Python research-integrity library for Vietnamese equities. Name: `vi
    agent (free tier; inputs may be used for training).
 8. **Logs.** Log every session in `LOG.md` (date, what was done, evidence, what is next). Open questions
    for Harry go in `private/QUESTIONS.md`.
+9. Never disable the sandbox or bypass approvals without asking Harry first.
+
+## Private material (`private/`, gitignored, never tracked)
+- `private/` holds the project outline (`design-doc.md`), the inventory, `QUESTIONS.md`, the full session
+  log (`LOG_private.md`) and the hook's leak patterns (`leak_patterns.txt`).
+- Nothing that describes the private study repo's internals (its commits, branches, data folders, vendor
+  endpoints) or private gate paths and hashes may appear in a tracked file or commit message. Write those
+  details to `private/LOG_private.md`; the public `LOG.md` gets a sanitized entry.
+- When a new private hash, branch or path appears, add it to `private/leak_patterns.txt`.
 
 ## Data-leak guard
 - `.githooks/pre-commit` blocks staged `.csv/.parquet/.xlsx/.tar.gz/.zip` files over 200 KB, and any
   file under a directory named `raw*`/`prices*` (or with a `raw`/`prices` token, e.g. `data/raw_kbs/`).
-  Paths under `src/vibequant/reference/` are exempt from both rules.
+  Paths under `src/vibequant/reference/` are exempt from these two rules.
+- It also blocks anything under `private/`, any staged file whose content names the private study repo
+  (CLAUDE.md exempt: its house rules must name the forbidden source), and any staged file matching a
+  pattern in `private/leak_patterns.txt`.
 - It is active only after `git config core.hooksPath .githooks`. **That setting does not survive a
   clone**: run it again in every new clone.
 - Never bypass it with `--no-verify`. If the guard is wrong, fix it in its own commit and say why.
