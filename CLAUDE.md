@@ -29,7 +29,8 @@ Open-source Python research-integrity library for Vietnamese equities. Name: `vi
    Do not fetch, pull or push those repos.
 6. **Two-tier tests.** Public tests (`tests/`) use synthetic data only. Real-data reproduction tests
    live in `tests_private/` (gitignored), read their input paths from environment variables, and are
-   never committed with data.
+   never committed with data. **If the reproduction gate fails, check the numpy and Python versions
+   first** (`tests_private/test_gate_env.py`), before touching code.
 7. **Token discipline.** Use the Haiku Explore / summarizer subagents for bulk file reading; keep the
    main model for judgement. Do not send unpublished code (Foreign-Flow, unpushed work) to the Gemini
    agent (free tier; inputs may be used for training).
@@ -75,8 +76,13 @@ python3 -m venv .venv
 - Never bypass the hooks with `--no-verify`. If a guard is wrong, fix it in its own commit and say why.
 
 ## Stack and layout
-- Python >= 3.10 declared, but the pinned environment and CI use Python 3.13 (see private/QUESTIONS.md);
-  pandas, numpy; dev: pytest, ruff, pre-commit. `src/` layout: `src/vibequant/`.
+- Library spec (v0.1): `pandas>=2.1,<3`, `numpy>=1.24`, Python >= 3.10 declared. pandas 3 support is a
+  v0.2 item: add its CI matrix job then, not now.
+- Dev / gate environment (`requirements-dev.lock`, `.python-version`), matched to the environment
+  overnight-effect@2d6d993 used: Python 3.13 and pandas 2.3.3 (recorded in its `results/LOG.md`), numpy
+  2.2.6 (inferred: installed with pandas 2.3.3 in that interpreter; overnight-effect never recorded it).
+  CI runs Python 3.13 from the lock. Sources: `private/inventory.md` §6.
+- Dev tools: pytest, ruff, pre-commit. `src/` layout: `src/vibequant/`.
 - Planned modules (outline §2): calendar, returns, limits, membership, futures, integrity,
   sources, scaffold. New modules beyond §2 need a written v0.2 decision.
 - No GitHub remote yet. Do not create one or push until Harry says so.

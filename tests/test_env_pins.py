@@ -1,0 +1,30 @@
+"""The v0.1 dependency spec and the dev/gate lockfile keep the pins Harry set (2026-12-08)."""
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def lock_pins():
+    pins = {}
+    for line in (ROOT / "requirements-dev.lock").read_text().splitlines():
+        m = re.match(r"^([A-Za-z0-9_.-]+)==([^\s;]+)$", line.strip())
+        if m:
+            pins[m.group(1).lower().replace("_", "-")] = m.group(2)
+    return pins
+
+
+def test_lock_pins_match_overnight_effect_environment():
+    pins = lock_pins()
+    assert pins["pandas"] == "2.3.3"
+    assert pins["numpy"] == "2.2.6"
+
+
+def test_python_minor_locked():
+    assert (ROOT / ".python-version").read_text().strip() == "3.13"
+
+
+def test_pandas_spec_is_2x_only():
+    text = (ROOT / "pyproject.toml").read_text()
+    assert '"pandas>=2.1,<3"' in text

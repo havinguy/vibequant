@@ -15,6 +15,8 @@ jobs:
       - name: Generic checks over every tracked file
         run: bash scripts/check_generic.sh --all
 
+  # Pinned to the dev/gate lock (Python 3.13, pandas 2.3.3, numpy 2.2.6). A pandas 3 matrix job is a
+  # v0.2 item: add it then, not in v0.1.
   test:
     name: Lint and tests (Python 3.13, pinned)
     runs-on: ubuntu-latest

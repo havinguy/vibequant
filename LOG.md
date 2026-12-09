@@ -158,3 +158,23 @@ writes to this repo, the `/tmp` clone, a pip install, and the handoff commit.
 install`, the handoff). Command list in `private/LOG_private.md`.
 
 **Next:** Harry reviews the inventory (P1 gate) and the new questions. No remote yet.
+
+## 2026-12-08 — pandas 2.x pin and environment lock (P2 not started)
+
+**Done** (Harry's instruction)
+- Library spec: `pandas>=2.1,<3` for v0.1. pandas 3 support is a v0.2 item; its CI matrix job is added
+  then, not now.
+- Dev / reproduction-gate environment locked to what overnight-effect@2d6d993 used:
+  - Python 3.13 (`.python-version`): recorded in overnight-effect `results/LOG.md` (3.13.14).
+  - pandas 2.3.3: recorded in the same LOG line and in its `scripts/weekly_refresh.sh`.
+  - numpy 2.2.6: **inferred, not recorded**. overnight-effect never records a numpy version. 2.2.6 is the
+    version pip-installed together with pandas 2.3.3 (2026-07-17) in the interpreter its record names.
+    Harry approved pinning it with that label.
+- `.venv` rebuilt from scratch on Python 3.13.14; `pip check` clean; `requirements-dev.lock` regenerated
+  (21 pins; `pytz` added because pandas 2.x needs it; `filelock` 4.4.0 → 4.4.1). pip used normal TLS only.
+- Gate rule added to CLAUDE.md: if the reproduction gate fails, check numpy and Python versions first.
+- New tests: `tests/test_env_pins.py` (lock pins, `.python-version`, pandas spec) and a private
+  gate-environment check.
+
+**Sandbox:** off only for the approved list (edits and commit in this repo, the `.venv` rebuild, tests and
+hooks).

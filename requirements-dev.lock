@@ -1,15 +1,22 @@
-# Pinned dev environment: Python 3.13, generated 2026-12-08 with 'pip freeze --exclude-editable'.
+# Pinned dev / reproduction-gate environment. Python 3.13 (minor version locked; see .python-version).
 # Install: python -m pip install -r requirements-dev.lock && python -m pip install -e . --no-deps
-# Several pins need Python >= 3.11/3.12 (numpy 2.5.5 needs >= 3.12), so this lock does not install on 3.10.
+# Generated 2026-12-08 with 'pip freeze --exclude-editable' on Python 3.13.14.
+# Pins matched to the environment overnight-effect@2d6d993 used (sources: private/inventory.md §6):
+#   Python 3.13 (3.13.14) - recorded in overnight-effect results/LOG.md (2026-11-25 weekly-refresh entry)
+#   pandas==2.3.3         - recorded in the same LOG.md line and in scripts/weekly_refresh.sh
+#   numpy==2.2.6          - INFERRED, not recorded by overnight-effect: the version installed (2026-07-17,
+#                           together with pandas 2.3.3) in the interpreter that record names
+# If the P2 reproduction gate fails, check these numpy/Python versions first, before touching code.
+# pandas 3 support is a v0.2 item (add a CI matrix job then, not now).
 cfgv==3.5.0
 distlib==0.4.4
-filelock==4.4.0
+filelock==4.4.1
 identify==2.6.20
 iniconfig==2.3.1
 nodeenv==1.12.0
-numpy==2.5.5
+numpy==2.2.6
 packaging==26.4
-pandas==3.1.2
+pandas==2.3.3
 platformdirs==4.14.10
 pluggy==1.7.0
 pre_commit==4.7.0
@@ -17,6 +24,7 @@ Pygments==2.21.0
 pytest==9.2.0
 python-dateutil==4.0.0
 python-discovery==1.9.11
+pytz==2026.6
 PyYAML==6.0.4
 ruff==0.17.6
 tzdata==2026.6
