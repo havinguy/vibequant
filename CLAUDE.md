@@ -76,7 +76,7 @@ python3 -m venv .venv
 - Never bypass the hooks with `--no-verify`. If a guard is wrong, fix it in its own commit and say why.
 
 ## Stack and layout
-- Library spec (v0.1): `pandas>=2.1,<3`, `numpy>=1.24`, Python >= 3.10 declared. pandas 3 support is a
+- Library spec (v0.1): `pandas>=2.1,<3`, `numpy>=1.24`, Python >= 3.11 declared (Harry, 2026-12-08; Q20). pandas 3 support is a
   v0.2 item: add its CI matrix job then, not now.
 - Dev / gate environment (`requirements-dev.lock`, `.python-version`), matched to the environment
   overnight-effect@2d6d993 used: Python 3.13 and pandas 2.3.3 (recorded in its `results/LOG.md`), numpy

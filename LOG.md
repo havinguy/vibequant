@@ -178,3 +178,16 @@ install`, the handoff). Command list in `private/LOG_private.md`.
 
 **Sandbox:** off only for the approved list (edits and commit in this repo, the `.venv` rebuild, tests and
 hooks).
+
+## 2026-12-11 — Python floor 3.11, hook re-verification (P2 not started)
+
+**Done** (Harry's instructions)
+- `requires-python = ">=3.11"` and ruff `target-version = "py311"`. CI test matrix is now Python 3.11 and
+  3.13, both installing the same lockfile (generated on 3.13). The 3.11 leg could not be run locally (no
+  Python 3.11 on the dev Mac), so it is untested until CI exists.
+- Re-verified the pre-commit hook after the `.venv` rebuild: its interpreter path was intact, so
+  `pre-commit install` was not needed. Planted-path test through the installed hook: 5 bad paths blocked,
+  5 allowed paths passed, plus `private/`, a generic "foreign flow" phrase (passed), a repo-name note and
+  a private-hash note (both blocked); a real commit with `data/raw/x.txt` staged was refused.
+- Tests: public 42 passed (ruff clean); private 17 passed (identifiers blocked, generic phrases pass).
+- Handoff updated in `~/.ai-memory` (one extra path approved for this round's sandbox list).

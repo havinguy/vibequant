@@ -1,4 +1,4 @@
-# Pinned dev / reproduction-gate environment. Python 3.13 (minor version locked; see .python-version).
+# Pinned dev / reproduction-gate environment. Generated on Python 3.13 (gate minor version; see .python-version); CI also installs it on 3.11.
 # Install: python -m pip install -r requirements-dev.lock && python -m pip install -e . --no-deps
 # Generated 2026-12-08 with 'pip freeze --exclude-editable' on Python 3.13.14.
 # Pins matched to the environment overnight-effect@2d6d993 used (sources: private/inventory.md §6):

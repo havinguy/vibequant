@@ -28,3 +28,7 @@ def test_python_minor_locked():
 def test_pandas_spec_is_2x_only():
     text = (ROOT / "pyproject.toml").read_text()
     assert '"pandas>=2.1,<3"' in text
+
+
+def test_python_floor_is_3_11():
+    assert 'requires-python = ">=3.11"' in (ROOT / "pyproject.toml").read_text()
