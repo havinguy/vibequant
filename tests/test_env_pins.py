@@ -39,3 +39,14 @@ def test_mit_license_present():
     text = (ROOT / "pyproject.toml").read_text()
     assert 'license = "MIT"' in text
     assert (ROOT / "LICENSE").read_text().startswith("MIT License")
+
+
+def test_pdf_stack_is_pinned_and_optional():
+    """The HOSE list parser needs pdfplumber; the pins are inferred from the interpreter that parsed the lists (see the lock header)."""
+    pins = lock_pins()
+    assert pins["pdfplumber"] == "0.11.10"
+    assert pins["pdfminer.six"] == "20260107"
+    text = (ROOT / "pyproject.toml").read_text()
+    assert '"pdfplumber>=0.11.10"' in text and "pdf = [" in text
+    deps = text.split("dependencies = [", 1)[1].split("]", 1)[0]
+    assert "pdfplumber" not in deps  # optional extra only: never a runtime dependency

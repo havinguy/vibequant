@@ -7,8 +7,14 @@
 #   numpy==2.2.6          - INFERRED, not recorded by overnight-effect: the version installed (2026-07-17,
 #                           together with pandas 2.3.3) in the interpreter that record names
 # If the P2 reproduction gate fails, check these numpy/Python versions first, before touching code.
+# PDF stack (P3, optional extra [pdf]): pdfplumber==0.11.10 and pdfminer.six==20260107 are INFERRED, not recorded by
+#   vn30-index-effect (its requirements.txt only says pdfplumber>=0.11): they are the versions installed (2026-07-13) in the
+#   Python 3.13 interpreter that parsed its PDFs on 2026-11-29. Their dependencies are pinned to the same interpreter's versions.
 # pandas 3 support is a v0.2 item (add a CI matrix job then, not now).
+cffi==2.1.0
 cfgv==3.5.0
+charset-normalizer==3.4.9
+cryptography==49.0.0
 distlib==0.4.4
 filelock==4.4.1
 identify==2.6.20
@@ -17,15 +23,21 @@ nodeenv==1.12.0
 numpy==2.2.6
 packaging==26.4
 pandas==2.3.3
+pdfminer.six==20260107
+pdfplumber==0.11.10
+pillow==12.3.0
 platformdirs==4.14.10
 pluggy==1.7.0
 pre_commit==4.7.0
+pycparser==3.0
 Pygments==2.21.0
+pypdfium2==5.11.0
 pytest==9.2.0
 python-dateutil==4.0.0
 python-discovery==1.9.11
 pytz==2026.6
 PyYAML==6.0.4
 ruff==0.17.6
+typing_extensions==4.16.0
 tzdata==2026.6
 virtualenv==21.17.0
