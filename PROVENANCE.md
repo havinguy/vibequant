@@ -32,7 +32,7 @@ Sources are read-only: text was read with `git show <commit>:<path>`; no source 
 | `futures.front_match` | overnight-effect@2d6d993 | src/futures_roll_gap_repair.py | `match_table` ("all overlap" subset) | 2026-12-12 | one subset, returns a dict; same tolerance (0.051) and the same `np.isclose` call |
 | `futures.repair` | overnight-effect@2d6d993 | src/futures_roll_gap_repair.py | `repair` | 2026-12-12 | pure: frames in, `(repaired, inserted)` out, nothing written; the 99% close-match gate is computed inside (was passed in as `val_ok`); the `source` wording is a parameter (the original named the data vendor); `open_suspicious` recomputed with `integrity.flag_suspicious` |
 | `futures.night_returns` | overnight-effect@2d6d993 | src/level_c_futures.py; src/futures_basis_decomp.py | `build` (gross part); `futures_nights` | 2026-12-12 | no costs, equity or statistics; frames in; uninvested nights are NaN (was 0.0 in `build`); night label from `returns.classify_nights`; `prev_date` taken from the raw series before the first row is dropped; adds `expiry`, `dte`, `near_expiry` from `futures_nights` |
-| `membership.eff_of_snapshot` | overnight-effect@2d6d993 | src/pit_build_membership.py | `eff_of_snapshot` | 2026-12-12 | unsupported snapshot months raise `ValueError` (was `KeyError`); docstring cites the rule's origin |
+| `membership.eff_of_snapshot` | overnight-effect@2d6d993 | src/pit_build_membership.py | `eff_of_snapshot` | 2026-12-12 | unsupported snapshot months raise `ValueError` (was `KeyError`); the first-Monday expression is factored into the new `first_monday` helper (same result); docstring cites the rule's origin |
 | `membership.third_wed`, `membership.cutoff` | overnight-effect@2d6d993 | src/pit_reconstruct.py | `third_wed`, `cutoff` | 2026-12-12 | docstrings only |
 | `membership.cap_date` | overnight-effect@2d6d993 | src/pit_reconstruct.py | `cap_date` | 2026-12-12 | `DATA_START` (module global) is the `data_start` parameter |
 | `membership.ff_round` | overnight-effect@2d6d993 | src/pit_build_membership.py | `ff_round` | 2026-12-12 | docstring only |
@@ -61,5 +61,7 @@ Sources are read-only: text was read with `git show <commit>:<path>`; no source 
 ## New in P3, no source code behind it
 
 `membership.members`, `membership.first_monday`, `membership.review_effective_dates`, `membership.parser.SourceRegistry` /
-`ListSource` (a links-only registry replacing a hard-coded URL table), `sources.DataSource`, `sources.CSVSource`,
-`sources.SchemaError`.
+`ListSource` / `ParseResult` (a links-only registry replacing a hard-coded URL table, and the result type of `parse_lists`),
+`membership.TableError`, `futures.RepairError`, `sources.DataSource`, `sources.CSVSource`, `sources.SchemaError`, and the private
+helpers `membership.tables._snap`, `membership.capping._latest` / `_group_list` / `_check_columns`. `membership.parser.SIZE`
+(`{"VN30": 30, "VNMIDCAP": 70, "VN100": 100}`) is the source's table, listed with `parse_pdf` above.
