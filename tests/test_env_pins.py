@@ -25,9 +25,10 @@ def test_python_minor_locked():
     assert (ROOT / ".python-version").read_text().strip() == "3.13"
 
 
-def test_pandas_spec_is_2x_only():
+def test_declared_floors_are_what_ci_tests():
     text = (ROOT / "pyproject.toml").read_text()
-    assert '"pandas>=2.1,<3"' in text
+    assert '"pandas>=2.3,<3"' in text  # pandas 2.x only; the floor is the locked 2.3.x
+    assert '"numpy>=2.2"' in text  # the locked numpy is 2.2.6
 
 
 def test_python_floor_is_3_11():

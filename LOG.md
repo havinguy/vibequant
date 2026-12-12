@@ -225,3 +225,25 @@ hooks).
 - Every 2026-12-11 decision confirmed written down as RESOLVED in the questions file; the inventory's v0.1-cut
   section updated to match (its body was stale).
 - Old pre-rebuild history bundle deleted from `private/` now that the push is verified.
+
+## 2026-12-12 — P2: core modules and reproduction gate (branch p2-core, PR open, not merged)
+
+**Done**
+- New modules `integrity`, `returns`, `calendar`, `limits`. Functions taken from the two sibling studies carry a
+  `# from <repo>@<commit> <path>` header and a row in `PROVENANCE.md`; the manifest tools, the write-once guard and the band
+  lookup were written fresh. No holiday table, no band table and no data ship in P2.
+- `returns.decompose` takes the previous date, previous close and gap length from the raw series before any row is
+  dropped (the first-night fix); `classify_nights` replaces the copies; `limits.limit_hit` expresses the four "hit the
+  limit" rules in use through `kind`, `side`, `inclusive` and `tolerance`.
+- Public tests: 101 passed on hand-built synthetic series (a Tet gap, a weekend, a planted fake open, a planted
+  back-adjustment splice, the first-row bug in miniature, a manifest with one changed, one missing and one unlisted file,
+  a data-cap end-date violation, a write-once overwrite, each of the four limit rules). Ruff clean. No fixture comes
+  from real data.
+- P2 reproduction gate: 29/29 pass; 1 target matched to the saved file's observed behaviour (documented source discrepancy).
+  Two targets cover only the part reachable before the futures and membership modules; P3's gate covers them in full. Details
+  are private.
+- Declared floors now match what CI tests: `pandas>=2.3,<3`, `numpy>=2.2` (was 2.1 / 1.24, never exercised).
+- Filter order changes counts: the limit-gap flag and any count taken from it work on the frame they receive, so the caller sets the
+  order (docstring and a public test).
+- Open questions for Harry are in the private questions file (Q24-Q28; most now resolved). Manager reviews the PR; Harry merges.
+- Gate helper hardened (private): NaN positions must match exactly and an all-NaN compared column now fails unless the target marks it expected-NaN. Gate re-run: still 29/29 pass with the one documented target.
