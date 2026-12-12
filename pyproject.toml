@@ -36,6 +36,9 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+# numpy 2.5 deprecates the generic-unit timedelta that pandas 2.3's keyword form pd.Timedelta(days=...) builds (Q41). Our code uses explicit
+# units; this turns any return of that specific warning into a test failure (it never occurs on older numpy).
+filterwarnings = ["error:.*generic' unit for NumPy timedelta:DeprecationWarning"]
 
 [tool.ruff]
 line-length = 110

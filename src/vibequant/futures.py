@@ -75,9 +75,9 @@ def roll_days(dates: pd.DatetimeIndex) -> pd.DatetimeIndex:
         for m in range(1, 13):
             first = pd.Timestamp(y, m, 1)
             thursdays = [
-                first + pd.Timedelta(days=i)
+                first + pd.Timedelta(i, unit="D")
                 for i in range(31)
-                if (first + pd.Timedelta(days=i)).month == m and (first + pd.Timedelta(days=i)).weekday() == 3
+                if (first + pd.Timedelta(i, unit="D")).month == m and (first + pd.Timedelta(i, unit="D")).weekday() == 3
             ]
             th = thursdays[2]
             if th < dates[0] or th > dates[-1]:

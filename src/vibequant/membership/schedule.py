@@ -74,8 +74,8 @@ def rule_ad(eid: str):
 def third_wed(y, m):
     """The third Wednesday of a month."""
     d = pd.Timestamp(y, m, 1)
-    d += pd.Timedelta(days=(2 - d.weekday()) % 7)
-    return d + pd.Timedelta(days=14)
+    d += pd.Timedelta((2 - d.weekday()) % 7, unit="D")
+    return d + pd.Timedelta(14, unit="D")
 
 
 # from overnight-effect@2d6d993 src/pit_reconstruct.py (cutoff)
@@ -86,7 +86,7 @@ def cutoff(d):
     numbers that study cites are §7.4-7.5 (cap limits) and §7.8 (iterative procedure), from an English translation
     (the Vietnamese original prevails). The cutoff rule itself is not in that spec: HOSE citation pending (sourcing track).
     """
-    d = pd.Timestamp(d) - pd.Timedelta(days=5)
+    d = pd.Timestamp(d) - pd.Timedelta(5, unit="D")
     cands = [third_wed(y, m) for y in (d.year - 1, d.year) for m in (1, 4, 7, 10)]
     return max(c for c in cands if c <= d)
 
