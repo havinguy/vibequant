@@ -133,6 +133,10 @@ def limit_size_gap(
     Defaults reproduce the "large overnight gap" flag (overnight leg, strict ``>`` 7%). Pass
     ``legs=("r_overnight", "r_intraday")`` for the symmetric rule that drops a night when either
     leg is limit-sized. It is a flag, not proof that the day hit a limit.
+
+    The flag, and any count taken from it (``.sum()``), is computed on the frame it receives. Filter
+    order is therefore the caller's choice and it changes counts: ``limit_size_gap(d).sum()`` before
+    ``exclude_years`` counts the excluded years' gaps too, after it does not. State the order you use.
     """
     hit = pd.Series(False, index=d.index)
     for leg in legs:

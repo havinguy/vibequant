@@ -156,3 +156,21 @@ def test_leg_summary_has_three_legs():
     t = leg_summary(decompose(TET), "TOY", "all")
     assert t["leg"].tolist() == ["overnight", "intraday", "cc"]
     assert set(t["symbol"]) == {"TOY"} and (t["n"] == 5).all()
+
+
+def test_gap_count_depends_on_the_frame_it_gets_so_filter_order_is_the_callers():
+    raw = frame(
+        [
+            ("2020-12-30", 100.0, 100.0),
+            ("2020-12-31", 100.5, 101.0),
+            ("2021-01-04", 109.0, 110.0),  # limit-sized overnight gap in 2021
+            ("2022-01-04", 110.5, 111.0),
+            ("2022-01-05", 120.0, 121.0),  # limit-sized overnight gap in 2022
+        ]
+    )
+    d = decompose(raw)
+    count_then_exclude = int(limit_size_gap(d).sum())  # counts both years' gaps
+    exclude_then_count = int(limit_size_gap(exclude_years(d, [2021])).sum())  # counts only the kept years
+    assert (count_then_exclude, exclude_then_count) == (2, 1)
+    # the nights that survive are the same either way
+    assert len(exclude_years(d, [2021])) == 3
