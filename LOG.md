@@ -191,3 +191,20 @@ hooks).
   a private-hash note (both blocked); a real commit with `data/raw/x.txt` staged was refused.
 - Tests: public 42 passed (ruff clean); private 17 passed (identifiers blocked, generic phrases pass).
 - Handoff updated in `~/.ai-memory` (one extra path approved for this round's sandbox list).
+
+## 2026-12-11 — Harry's decisions: MIT licence, reference-data rules, v0.1 cut (P2 not started)
+
+**Done**
+- **Licence:** MIT (`LICENSE`, `license = "MIT"` in pyproject; build requires setuptools >= 77 for the SPDX
+  field; the editable build was not re-run locally this round, so CI will be its first check).
+- **Reference-data guard rule:** `src/vibequant/reference/` is exempt from the raw/prices directory-name rule
+  only. The `data/` rule still applies there and its size cap stays, at 1 MB (200 KB elsewhere).
+  `check_generic.sh`, `prepublish_scan.sh` and the tests were updated (49 public tests pass).
+- **v0.1 cut approved with changes** (details in `private/`): one PDF parser; capping ships with a
+  user-supplied related-group table; holiday table from 2011 and the session-times table moved to v0.2; price
+  band table ships after re-sourcing from SSC/HOSE documents, tick sizes move to v0.2, and the limit-hit
+  function takes a tolerance; code from the private study repo is rewritten rather than copied.
+- Room-shareholding and index-provider reclassification data move to v0.2; statistics helpers move to v0.2
+  (leaning on statsmodels); a vnstock adapter comes after v0.1.
+- **Sequencing:** P2 = code extraction + reproduction gate first; reference-data sourcing is a separate track.
+- Remote `origin` added; push outcome in the next entry.

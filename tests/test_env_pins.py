@@ -32,3 +32,9 @@ def test_pandas_spec_is_2x_only():
 
 def test_python_floor_is_3_11():
     assert 'requires-python = ">=3.11"' in (ROOT / "pyproject.toml").read_text()
+
+
+def test_mit_license_present():
+    text = (ROOT / "pyproject.toml").read_text()
+    assert 'license = "MIT"' in text
+    assert (ROOT / "LICENSE").read_text().startswith("MIT License")

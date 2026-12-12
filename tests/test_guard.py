@@ -9,6 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ("check_generic.sh", "check_private_patterns.sh", "prepublish_scan.sh")
 LIMIT = 204800
+LIMIT_REF = 1048576
 
 pytestmark = pytest.mark.skipif(
     shutil.which("git") is None or shutil.which("bash") is None, reason="needs git and bash"
@@ -57,10 +58,17 @@ BLOCKED = [
     ("private/notes.md", None),
     ("tests/data/sample.txt", None),
     ("vn30-prices/q.txt", None),
+    # reference/ keeps the 1 MB cap and the data/ rule (Q2, 2026-12-11)
+    ("src/vibequant/reference/huge.csv", LIMIT_REF + 1),
+    ("src/vibequant/reference/data/x.txt", None),
 ]
 ALLOWED = [
     ("src/vibequant/reference/big_ref.csv", LIMIT + 1),
     ("src/vibequant/reference/small.csv", None),
+    ("src/vibequant/reference/exactly_1mb.csv", LIMIT_REF),
+    # reference/ is exempt from the raw/prices path rule only
+    ("src/vibequant/reference/raw_notices/x.txt", None),
+    ("src/vibequant/reference/prices_note/x.txt", None),
     ("src/vibequant/drawdown.py", None),
     ("tests/fixtures/small.csv", None),
     ("tests/fixtures/medium.csv", 100_000),
@@ -188,4 +196,20 @@ def test_prepublish_finds_big_data_file_in_history(repo):
     commit(repo, "big")
     (repo / "big.csv").unlink()
     commit(repo, "remove big")
+    assert run(repo, "prepublish_scan.sh") == 1
+
+
+def test_prepublish_reference_file_between_caps_passes(repo):
+    write(repo, "private/leak_patterns.txt", PATTERNS)
+    write(repo, "src/vibequant/reference/table.csv", size=LIMIT + 1)  # over 200 KB, under 1 MB
+    commit(repo, "reference table")
+    assert run(repo, "prepublish_scan.sh") == 0
+
+
+def test_prepublish_reference_file_over_1mb_in_history_is_a_hit(repo):
+    write(repo, "private/leak_patterns.txt", PATTERNS)
+    write(repo, "src/vibequant/reference/huge.csv", size=LIMIT_REF + 1)
+    commit(repo, "huge reference")
+    (repo / "src/vibequant/reference/huge.csv").unlink()
+    commit(repo, "remove it")
     assert run(repo, "prepublish_scan.sh") == 1

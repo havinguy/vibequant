@@ -11,11 +11,13 @@
 #       commit messages). "@names " patterns may appear in CLAUDE.md (same rule as the local hook), so for
 #       those the CLAUDE.md diffs are excluded; commit messages are always scanned.
 #   S2  the generic path rules (scripts/check_generic.sh G1-G3) against every path in every commit's tree.
-#   S3  the generic size rule (G4) against every data-file blob ever committed.
+#   S3  the generic size rule (G4: 200 KB; 1 MB under src/vibequant/reference/) against every data-file blob
+#       ever committed.
 
 cd "$(git rev-parse --show-toplevel)" || exit 2
 PF="private/leak_patterns.txt"
 LIMIT=204800
+LIMIT_REF=1048576
 show=0
 [ "${1:-}" = "--show" ] && show=1
 
@@ -69,14 +71,15 @@ fi
 # S3: generic size rule against every data-file blob in history
 big=$(git rev-list --objects --all \
   | git cat-file --batch-check='%(objecttype) %(objectsize) %(rest)' \
-  | awk -v lim="$LIMIT" '$1 == "blob" && $2 > lim {
-      p = tolower(substr($0, index($0, $3)))
+  | awk -v lim="$LIMIT" -v limref="$LIMIT_REF" '$1 == "blob" {
+      path = substr($0, index($0, $3)); p = tolower(path)
       if (p ~ /\.(csv|parquet|xlsx|zip)$/ || p ~ /\.tar\.gz$/) {
-        if (p !~ /^src\/vibequant\/reference\//) print $2 " bytes: " substr($0, index($0, $3))
+        cap = (p ~ /^src\/vibequant\/reference\//) ? limref : lim
+        if ($2 > cap) print $2 " bytes (cap " cap "): " path
       }
     }')
 if [ -n "$big" ]; then
-  echo "HIT [S3] data file(s) over $LIMIT bytes in history:" >&2
+  echo "HIT [S3] data file(s) over their size cap in history:" >&2
   printf '%s\n' "$big" >&2
   hits=$((hits + 1))
 fi

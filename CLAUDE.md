@@ -55,8 +55,9 @@ Open-source Python research-integrity library for Vietnamese equities. Name: `vi
 1. **Local pre-commit** (`.pre-commit-config.yaml`, two local hooks):
    - `scripts/check_generic.sh`: nothing under `private/`; no `data/` directory at any depth; no
      directory named `raw*`/`prices*` or with a `raw`/`prices` token (e.g. `raw_kbs/`); no
-     `.csv/.parquet/.xlsx/.tar.gz/.zip` over 200 KB. `src/vibequant/reference/` is exempt from the last
-     two rules only.
+     `.csv/.parquet/.xlsx/.tar.gz/.zip` over 200 KB. `src/vibequant/reference/` (shipped HOSE reference
+     data) is exempt from the `raw*`/`prices*` directory-name rule only; the `data/` rule still applies
+     there and its size cap is 1 MB instead of 200 KB (Harry, 2026-12-11).
    - `scripts/check_private_patterns.sh`: staged content must not match `private/leak_patterns.txt`
      (`@names` patterns may appear in CLAUDE.md). Skipped on clones without `private/`.
 2. **CI** (`.github/workflows/ci.yml`, job `guard`): `scripts/check_generic.sh --all` on every push and
@@ -85,4 +86,6 @@ python3 -m venv .venv
 - Dev tools: pytest, ruff, pre-commit. `src/` layout: `src/vibequant/`.
 - Planned modules (outline §2): calendar, returns, limits, membership, futures, integrity,
   sources, scaffold. New modules beyond §2 need a written v0.2 decision.
-- No GitHub remote yet. Do not create one or push until Harry says so.
+- License: MIT (Harry, 2026-12-11).
+- Remote: `origin` = `https://github.com/havinguy/vibequant.git`. `scripts/prepublish_scan.sh` must exit 0
+  before every push, because pushing may make history public.
