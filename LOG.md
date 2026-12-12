@@ -235,11 +235,15 @@ hooks).
 - `returns.decompose` takes the previous date, previous close and gap length from the raw series before any row is
   dropped (the first-night fix); `classify_nights` replaces the copies; `limits.limit_hit` expresses the four "hit the
   limit" rules in use through `kind`, `side`, `inclusive` and `tolerance`.
-- Public tests: 100 passed on hand-built synthetic series (a Tet gap, a weekend, a planted fake open, a planted
+- Public tests: 101 passed on hand-built synthetic series (a Tet gap, a weekend, a planted fake open, a planted
   back-adjustment splice, the first-row bug in miniature, a manifest with one changed, one missing and one unlisted file,
   a data-cap end-date violation, a write-once overwrite, each of the four limit rules). Ruff clean. No fixture comes
   from real data.
-- P2 reproduction gate: 29/29 targets pass (2 of them cover only the part reachable before the futures and membership
-  modules; the rest is for P3). Details are private.
-- Open questions for Harry are in the private questions file (Q24-Q28). Manager reviews the PR; Harry merges.
+- P2 reproduction gate: 29/29 pass; 1 target matched to the saved file's observed behaviour (documented source discrepancy).
+  Two targets cover only the part reachable before the futures and membership modules; P3's gate covers them in full. Details
+  are private.
+- Declared floors now match what CI tests: `pandas>=2.3,<3`, `numpy>=2.2` (was 2.1 / 1.24, never exercised).
+- Filter order changes counts: the limit-gap flag and any count taken from it work on the frame they receive, so the caller sets the
+  order (docstring and a public test).
+- Open questions for Harry are in the private questions file (Q24-Q28; most now resolved). Manager reviews the PR; Harry merges.
 
