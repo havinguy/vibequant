@@ -64,6 +64,11 @@ def roll_days(dates: pd.DatetimeIndex) -> pd.DatetimeIndex:
 
     Expiry = the last date on or before the third Thursday of each month. Months whose third Thursday falls
     outside ``dates`` are skipped, and so is an expiry with no later date.
+
+    **Pass a complete trading calendar, not the bars of one series.** The roll day is the next date *in* ``dates``
+    after the expiry, so if the series lacks the post-expiry day its roll is booked on the following date: in the
+    study this came from, 14 of 111 roll days were booked one trading day late on a front-month file that was missing
+    the post-expiry bar (the 14 months from Nov 2022 to Dec 2023). A calendar of exchange trading days gives the true roll days.
     """
     out = []
     for y in range(dates[0].year, dates[-1].year + 1):

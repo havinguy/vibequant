@@ -45,6 +45,17 @@ def test_roll_days_across_an_expiry_including_a_holiday_third_thursday():
     assert pd.Timestamp("2024-02-15") not in CAL
 
 
+def test_roll_days_on_a_series_missing_the_post_expiry_bar_books_the_roll_one_day_late():
+    """Why roll_days needs a complete trading calendar: the roll day is the next date *in* the dates passed."""
+    holed = CAL.difference([pd.Timestamp("2024-02-16")])  # the February post-expiry day has no bar
+    assert pd.Timestamp("2024-02-16") in roll_days(CAL)
+    got = roll_days(holed)
+    assert (
+        pd.Timestamp("2024-02-16") not in got and pd.Timestamp("2024-02-19") in got
+    )  # booked on the following Monday
+    assert "complete trading calendar" in roll_days.__doc__
+
+
 def test_roll_days_skips_months_whose_third_thursday_is_outside_the_dates():
     short = CAL[(CAL >= "2024-01-22") & (CAL <= "2024-02-20")]
     assert list(roll_days(short)) == [pd.Timestamp("2024-02-16")]
