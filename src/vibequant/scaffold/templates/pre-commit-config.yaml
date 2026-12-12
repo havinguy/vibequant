@@ -1,4 +1,4 @@
-# Local hooks only: nothing is downloaded. One-time setup in a clone: `pip install pre-commit vibequant && pre-commit install`.
+# Local hooks only: nothing is downloaded. One-time setup in a clone: install `pre-commit` and `vibequant` (the hooks call the `vibequant` command), then run `pre-commit install`.
 # Never bypass with --no-verify; if a check is wrong, fix the check in its own commit and say why.
 minimum_pre_commit_version: "3.0.0"
 repos:

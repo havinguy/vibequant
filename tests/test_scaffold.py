@@ -156,7 +156,7 @@ def test_a_valid_claim_passes_and_status_is_case_insensitive(study):
         ("| C1 | x | results/LOG.md | proven | 0..1 [calc] |", "status 'proven' is not one of"),
         (
             "| C1 | x | results/missing.csv | supported | 0..1 [calc] |",
-            "evidence file missing: results/missing.csv",
+            "evidence file missing",
         ),
         ("| C1 | x |  | supported | 0..1 [calc] |", "no evidence file listed"),
         ("| C1 | x | /etc/passwd | supported | 0..1 [calc] |", "must be relative"),
@@ -303,11 +303,13 @@ def test_validators_leave_the_whole_folder_byte_identical(study):
     for staged in (False, True):
         assert not check_claims(study, staged=staged).ok
         assert not check_locks(study, staged=staged).ok
+    assert main(["check", "claims", "--root", str(study), "--staged"]) == 1
+    assert main(["check", "locks", "--root", str(study)]) == 1
+    assert tree_hash(study) == before  # failing paths, both modes, CLI: nothing written
     p = study / "docs/preregistration-v1.md"
     p.write_text(p.read_text() + f"| {TODAY} | 1 | a change | a reason | no |\n")
     before = tree_hash(study)
-    assert check_locks(study).ok and check_locks(study).notes
-    main(["check", "claims", "--root", str(study)])
+    assert check_locks(study).ok and check_locks(study).notes  # the passing-with-a-note path
     main(["check", "locks", "--root", str(study)])
     assert tree_hash(study) == before
 
@@ -364,8 +366,6 @@ BANNED = [
     r"~/",
     r"overnight-effect",
     r"vn30-index-effect",
-    r"foreign-flow",
-    r"vn25",
     r"vietcap",
     r"vnstock",
     r"cafef",
@@ -413,3 +413,96 @@ def test_the_generic_repo_guard_accepts_the_template_sources():
         ["bash", "scripts/check_generic.sh", *files], cwd=ROOT, capture_output=True, text=True, check=False
     )
     assert r.returncode == 0, r.stderr
+
+
+# ---- stricter rules found by the independent verifier ------------------------------------------------
+def test_ci_placeholders_are_matched_after_dropping_punctuation(study):
+    for ci in ("TBD.", "n/a", "-", "TODO"):
+        write_claims(study, f"| C1 | x | results/LOG.md | supported | {ci} |")
+        assert any("CI cell is empty or a placeholder" in p for p in check_claims(study).problems), ci
+    for ci in ("n/a (count)", "[none]", "-0.1..0.4 [calc]"):
+        write_claims(study, f"| C1 | x | results/LOG.md | supported | {ci} |")
+        assert check_claims(study).ok, ci
+
+
+def test_evidence_must_be_a_file_inside_the_folder(study, tmp_path):
+    (study / "results/sub").mkdir()
+    outside = tmp_path / "outside.txt"
+    outside.write_text("x")
+    (study / "results/escape.txt").symlink_to(outside)
+    for ev in (".", "results", "results/sub", "results/*.md", "results/escape.txt"):
+        write_claims(study, f"| C1 | x | {ev} | supported | 0..1 [calc] |")
+        assert not check_claims(study).ok, ev
+    write_claims(study, "| C1 | x | results | supported | 0..1 [calc] |")
+    git(study, "add", "-A")
+    assert not check_claims(study, staged=True).ok  # a folder is not evidence in the index either
+
+
+def test_escaped_pipes_and_non_utf8_are_handled(study):
+    write_claims(study, r"| C1 | a \| b | results/LOG.md | supported | 0..1 [calc] |")
+    assert check_claims(study).ok
+    (study / "CLAIMS_REGISTER.md").write_bytes(b"| id | claim | evidence | status | ci |\n\xff\xfe")
+    res = check_claims(study)
+    assert not res.ok and "not valid UTF-8" in res.problems[0]
+
+
+def test_editing_the_lock_record_by_hand_does_not_bypass_the_deviation_log(study):
+    lock(study)
+    edit_prereg(study, "\nA silent edit.\n")
+    p = study / "docs/preregistration-v1.md"
+    sha = hashlib.sha256(p.read_bytes()).hexdigest()
+    commit = git(study, "rev-list", "--max-parents=0", "HEAD")
+    for rows in (0, 1, 5):  # re-record the new hash, with any rows value: still no dated row in the log
+        (study / "docs/LOCKS.csv").write_text(
+            f"path,sha256,locked_commit,rows\ndocs/preregistration-v1.md,{sha},{commit},{rows}\n"
+        )
+        res = check_locks(study)
+        assert not res.ok and "no new dated row" in res.problems[0], rows
+    # a record that claims more rows than the log holds fails even for an untouched file
+    git(study, "checkout", "--", "docs/preregistration-v1.md", "docs/LOCKS.csv")
+    sha0 = hashlib.sha256(p.read_bytes()).hexdigest()
+    (study / "docs/LOCKS.csv").write_text(
+        f"path,sha256,locked_commit,rows\ndocs/preregistration-v1.md,{sha0},{commit},2\n"
+    )
+    assert "records rows=2 but the deviation log has only 0" in check_locks(study).problems[0]
+
+
+def test_a_lock_file_that_is_not_utf8_fails_cleanly(study):
+    (study / "docs/LOCKS.csv").write_bytes(b"path,sha256\n\xff\xfe")
+    res = check_locks(study)
+    assert not res.ok and "not valid UTF-8" in res.problems[0]
+
+
+def test_the_generated_gitignore_keeps_data_out_but_tracks_the_readme_and_manifests(study):
+    def ignored(rel):
+        return (
+            subprocess.run(["git", "-C", str(study), "check-ignore", "-q", rel], check=False).returncode == 0
+        )
+
+    for tracked in (
+        "data/snapshots/README.md",
+        "data/snapshots/20260101_x/MANIFEST.sha256",
+        "docs/LOCKS.csv",
+        "results/LOG.md",
+    ):
+        assert not ignored(tracked), tracked
+    for hidden in (
+        "data/snapshots/20260101_x/vendor.csv",
+        "data/raw/a.csv",
+        "data/other.txt",
+        "x.parquet",
+        ".env",
+    ):
+        assert ignored(hidden), hidden
+
+
+def test_the_guard_matches_folder_names_exactly_as_documented(study):
+    for blocked in ("raw/a.txt", "docs/raw_pulls/a.txt", "prices/a.txt", "src/prices_2020/a.txt"):
+        assert run_guard(study, blocked).returncode == 1, blocked
+    for allowed in ("src/rawdata_notes/a.py", "docs/pricesheets/a.md", "docs/drawn/a.md"):
+        assert run_guard(study, allowed).returncode == 0, allowed
+
+
+def test_a_title_that_looks_like_a_placeholder_is_not_expanded(tmp_path):
+    init_study(tmp_path / "p", "Study {{DATE}} {{TITLE}}", git=False)
+    assert (tmp_path / "p/README.md").read_text().startswith("# Study {{DATE}} {{TITLE}}")

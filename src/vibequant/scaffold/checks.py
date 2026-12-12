@@ -1,7 +1,7 @@
 """Validators for a study scaffolded by ``vibequant init``: the claims register and the pre-registration locks.
 
 Both only *report*. They never write a file, never run ``git add``, never touch an audit log. Git is used read-only (``show``, ``log``,
-``ls-files``). ``staged=True`` checks the index instead of the working tree (what a pre-commit hook should check).
+``ls-files``). ``staged=True`` checks the index instead of the working tree (what a pre-commit hook may check).
 """
 
 from __future__ import annotations
@@ -56,10 +56,24 @@ def _read(root: Path, rel: str, staged: bool) -> bytes | None:
     return p.read_bytes() if p.is_file() else None
 
 
-def _exists(root: Path, rel: str, staged: bool) -> bool:
+def _is_file(root: Path, rel: str, staged: bool) -> bool:
+    """A regular file inside the study folder: not a directory, and a symlink may not lead outside the folder."""
     if staged:
-        return bool(_git(root, "ls-files", "--cached", "--", rel).stdout.strip())
-    return (root / rel).exists()
+        out = _git(root, "ls-files", "--stage", "--", rel).stdout.splitlines()
+        return any(ln.split("\t", 1)[-1] == rel for ln in out)
+    p = root / rel
+    try:
+        return p.is_file() and p.resolve().is_relative_to(root.resolve())
+    except OSError:
+        return False
+
+
+def _cells(line: str) -> list[str]:
+    """Cells of a markdown table row; ``\\|`` is a literal pipe inside a cell."""
+    s = line.strip()
+    s = s.removeprefix("|")
+    s = s[:-1] if s.endswith("|") and not s.endswith("\\|") else s
+    return [c.replace("\\|", "|").strip() for c in re.split(r"(?<!\\)\|", s)]
 
 
 def _safe_rel(path: str) -> bool:
@@ -76,21 +90,28 @@ def check_claims(
     """Every row of the claims register has a status from ``STATUSES``, a non-empty CI cell and evidence paths that exist.
 
     The table is found by its header row (cells ``id``, an evidence column, ``status`` and a CI column). Evidence cells are split on ``;`` and ``,``
-    after removing parenthesised notes. An empty table is valid; a missing register or header is not.
+    after removing parenthesised notes; each path must be an existing *file* inside the folder (a folder, a glob or a symlink that leaves the
+    folder is reported as missing). A CI cell of ``tbd``, ``todo`` or ``n/a`` is a placeholder and fails; ``n/a (count)`` and ``[none]`` pass.
+    This checks the form of the register, not whether a status fits its CI: the claims-verifier judges that. An empty table is valid; a
+    missing register, a missing header or a register that is not UTF-8 is not.
     """
     root = Path(root)
     raw = _read(root, register, staged)
     if raw is None:
         return CheckResult(False, 0, [f"{register}: not found"])
+    try:
+        text = raw.decode()
+    except UnicodeDecodeError:
+        return CheckResult(False, 0, [f"{register}: not valid UTF-8"])
     problems: list[str] = []
     cols: dict[str, int] | None = None
     seen: set[str] = set()
     n = 0
-    for lineno, line in enumerate(raw.decode().splitlines(), 1):
+    for lineno, line in enumerate(text.splitlines(), 1):
         s = line.strip()
         if not s.startswith("|"):
             continue
-        cells = [c.strip() for c in s.strip("|").split("|")]
+        cells = _cells(s)
         if cols is None:
             low = [c.lower() for c in cells]
             if low and low[0] == "id" and any("status" in c for c in low):
@@ -129,7 +150,7 @@ def check_claims(
         status = cells[cols["status"]].lower()
         if status not in STATUSES:
             problems.append(f"claims {cid}: status {cells[cols['status']]!r} is not one of {list(STATUSES)}")
-        if cols["ci"] >= 0 and cells[cols["ci"]].lower().strip() in _PLACEHOLDER_CI:
+        if cols["ci"] >= 0 and re.sub(r"[^a-z0-9]", "", cells[cols["ci"]].lower()) in _PLACEHOLDER_CI:
             problems.append(
                 f"claims {cid}: CI cell is empty or a placeholder (write the interval and [file]/[calc]/[none], or 'n/a (count)')"
             )
@@ -143,8 +164,10 @@ def check_claims(
                     problems.append(
                         f"claims {cid}: evidence path {rel!r} must be relative and inside the study folder"
                     )
-                elif not _exists(root, rel, staged):
-                    problems.append(f"claims {cid}: evidence file missing: {rel}")
+                elif not _is_file(root, rel, staged):
+                    problems.append(
+                        f"claims {cid}: evidence file missing (a file is required, not a folder): {rel}"
+                    )
     if cols is None:
         problems.append(
             f"{register}: no claims table header (expected a row starting 'id' with status, evidence and CI columns)"
@@ -178,23 +201,32 @@ def _resolve_commit(root: Path, ref: str) -> str | None:
 
 # rewritten from the logic in vn30-index-effect@f43f3fc src/check_integrity.py (check_locks)
 # changes: reports only (the source rewrote docs/LOCKS.csv and ran git add); the lock row has a `rows` column, updated by hand, so each
-# accepted change to a locked file needs its own new dated deviation row
+# accepted change to a locked file needs its own new dated row; every state is also compared with the file at the locked commit
 def check_locks(
     root: str | Path = ".", *, staged: bool = False, locks: str = "docs/LOCKS.csv"
 ) -> CheckResult:
-    """A locked file's hash may change only together with a new dated row in its deviation log.
+    """A locked file may change only together with new dated rows in its deviation log.
 
     ``docs/LOCKS.csv`` has columns ``path, sha256, locked_commit`` and an optional ``rows`` (the number of new deviation rows already
     accounted for by the recorded hash, default 0). ``locked_commit`` is a commit hash or ``msg:<text from the lock commit's message>``.
-    A file whose hash equals the recorded one passes. If it differs, the rows added to its deviation log since the locked commit (dated on
-    or after that commit's date) must outnumber ``rows``; the result then carries a note with the new ``sha256`` and ``rows`` to record by
-    hand. This check never writes them.
+
+    For each lock the file is compared with its content at the locked commit. *Fails* when:
+    the file changed since that commit but its deviation log has no new row dated on or after the commit's date; when its hash differs from
+    the recorded one and the new rows do not outnumber ``rows``; when ``rows`` claims more new rows than the log has. *Passes with a note*
+    (the new ``sha256`` and ``rows`` to record by hand) when the hash differs from the record but new rows justify it. This check never
+    writes the record.
+
+    Limit: it ties every accepted state to dated rows and to git history, but it cannot see a hand edit of ``LOCKS.csv`` itself that
+    re-records a hash and keeps ``rows`` consistent with the rows already in the log. Review every diff of that file.
     """
     root = Path(root)
     raw = _read(root, locks, staged)
     if raw is None:
         return CheckResult(True, 0, [], [f"{locks}: not found, nothing is locked"])
-    rows = list(csv.DictReader(io.StringIO(raw.decode())))
+    try:
+        rows = list(csv.DictReader(io.StringIO(raw.decode())))
+    except UnicodeDecodeError:
+        return CheckResult(False, 0, [f"{locks}: not valid UTF-8"])
     problems: list[str] = []
     notes: list[str] = []
     for r in rows:
@@ -207,29 +239,43 @@ def check_locks(
             problems.append(f"lock {path}: file missing")
             continue
         cur = hashlib.sha256(cur_b).hexdigest()
-        if cur == (r.get("sha256") or "").strip().lower():
+        recorded = (r.get("sha256") or "").strip().lower()
+        try:
+            accounted = int((r.get("rows") or "0").strip() or 0)
+        except ValueError:
+            problems.append(f"lock {path}: 'rows' must be an integer")
             continue
         commit = _resolve_commit(root, (r.get("locked_commit") or "").strip())
         if not commit:
             problems.append(f"lock {path}: locked commit {r.get('locked_commit')!r} not found in git history")
             continue
         old = _git(root, "show", f"{commit}:{path}")
-        lock_date = _git(root, "show", "-s", "--format=%cs", commit).stdout.strip()
-        old_rows = set(deviation_rows(old.stdout if old.returncode == 0 else ""))
-        new = [
-            x for x in deviation_rows(cur_b.decode()) if x not in old_rows and x[1:].strip()[:10] >= lock_date
-        ]
-        try:
-            accounted = int((r.get("rows") or "0").strip() or 0)
-        except ValueError:
-            problems.append(f"lock {path}: 'rows' must be an integer")
+        if old.returncode != 0:
+            problems.append(f"lock {path}: not present at the locked commit {commit[:8]}")
             continue
-        if len(new) > accounted:
-            notes.append(
-                f"lock {path}: changed with {len(new)} new deviation row(s) (recorded: {accounted}); to accept, set sha256={cur} and rows={len(new)} in {locks}"
-            )
-        else:
+        lock_date = _git(root, "show", "-s", "--format=%cs", commit).stdout.strip()
+        old_rows = set(deviation_rows(old.stdout))
+        new = [
+            x
+            for x in deviation_rows(cur_b.decode(errors="replace"))
+            if x not in old_rows and x[1:].strip()[:10] >= lock_date
+        ]
+        changed = old.stdout.encode() != cur_b
+        if changed and not new:
             problems.append(
                 f"lock {path}: content changed since lock {commit[:8]} with no new dated row in its deviation log"
+            )
+        elif cur != recorded:
+            if len(new) > accounted:
+                notes.append(
+                    f"lock {path}: changed with {len(new)} new deviation row(s) (recorded: {accounted}); to accept, set sha256={cur} and rows={len(new)} in {locks}"
+                )
+            else:
+                problems.append(
+                    f"lock {path}: content differs from the recorded hash with no new dated row since it was recorded (rows={accounted})"
+                )
+        elif accounted > len(new):
+            problems.append(
+                f"lock {path}: {locks} records rows={accounted} but the deviation log has only {len(new)} new dated row(s) since the lock"
             )
     return CheckResult(not problems, len(rows), problems, notes)

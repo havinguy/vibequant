@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 import shutil
 import subprocess
 from importlib import resources
@@ -40,6 +41,11 @@ def _template(name: str) -> str:
     return resources.files("vibequant.scaffold").joinpath("templates", name).read_text(encoding="utf-8")
 
 
+def _render(text: str, values: dict[str, str]) -> str:
+    """Fill ``{{NAME}}`` placeholders in one pass, so a title that contains a placeholder is not expanded."""
+    return re.sub(r"\{\{(\w+)\}\}", lambda m: values.get(m.group(1), m.group(0)), text)
+
+
 def init_study(path: str | Path, title: str | None = None, *, git: bool = True) -> list[str]:
     """Create the scaffold in ``path`` (created if missing, must be empty if it exists) and run ``git init`` there.
 
@@ -63,7 +69,7 @@ def init_study(path: str | Path, title: str | None = None, *, git: bool = True) 
         out = dest / rel
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(
-            _template(name).replace("{{TITLE}}", title).replace("{{DATE}}", date),
+            _render(_template(name), {"TITLE": title, "DATE": date}),
             encoding="utf-8",
             newline="\n",
         )

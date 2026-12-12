@@ -269,3 +269,19 @@ hooks).
   change from the source; a public test checks the docstring. House rule 10 added: before committing the shared handoff file, look at its diff and stop if it
   holds another project's uncommitted lines.
 - Dogfooding the library in the regime-detection project is deferred to v0.2 (it stays on its vendored code for pre-registration v1).
+
+## 2026-12-12: P4 scaffold (branch p4-scaffold, PR #3 open, not merged)
+
+**Done**
+- `vibequant init <path> [--title]` creates a pre-registered study in an empty folder and runs `git init`: generic house rules (`CLAUDE.md`), a
+  pre-registration template with its params file and lock file, claims register, questions, parked ideas and session log templates, the
+  `claims-verifier` and `data-auditor` subagents, a snapshots README, a data-folder `.gitignore`, and a pre-commit data guard plus hooks for the two checks.
+  It refuses a non-empty folder. The templates are rewritten from the house-rule files of the earlier studies with all study content removed.
+- `vibequant check claims` and `vibequant check locks` (and `vibequant.scaffold.check_claims` / `check_locks`) only report and exit non-zero on failure.
+  A fresh scaffold passes both (the phase exit criterion), also from a clean install of the branch.
+- Public tests: 194 passed (synthetic temp folders only), including: refusal of a non-empty folder, planted bad claims, a locked-file change with and
+  without a dated row (real git history), the generated guard blocking a large CSV, template leak checks, and "the validators leave the whole folder
+  byte-identical".
+- An independent claims-verifier checked the exit criterion from a clean venv install, the validators, every template and the provenance; its findings
+  (a lock-record bypass, looser evidence and CI rules, wording that matched an earlier house-rule file, a missing log entry) are fixed.
+- Open questions for Harry are in the private questions file. Manager reviews the PR; Harry merges.
