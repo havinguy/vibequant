@@ -37,6 +37,8 @@ Open-source Python research-integrity library for Vietnamese equities. Name: `vi
 8. **Logs.** Log every session in `LOG.md` (date, what was done, evidence, what is next). Open questions
    for Harry go in `private/QUESTIONS.md`.
 9. Never disable the sandbox or bypass approvals without asking Harry first.
+10. **Before committing `~/.ai-memory/HANDOFF.md`, run `git diff HANDOFF.md` there.** If it contains another project's uncommitted
+    lines, stop and ask Harry; do not commit them with your own line (another session may be mid-edit).
 
 ## Private material (`private/`, gitignored, never tracked)
 - `private/` holds the project outline (`design-doc.md`), the inventory, `QUESTIONS.md`, the full session

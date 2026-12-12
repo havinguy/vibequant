@@ -212,3 +212,8 @@ def test_a_roll_night_without_second_month_history_is_uninvested_not_zero():
     )
     assert n.invested.sum() == len(n) - 1
     assert n.r_gross.count() == n.invested.sum()  # the mean is over invested nights only
+
+
+def test_night_returns_documents_that_uninvested_nights_are_nan_not_zero():
+    doc = night_returns.__doc__
+    assert "NaN, not 0.0" in doc and "deliberate" in doc

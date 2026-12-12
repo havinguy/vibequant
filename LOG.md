@@ -263,3 +263,9 @@ hooks).
   source discrepancy). One target was dropped to v0.2 by decision. Details are private.
 - Open questions for Harry are in the private questions file (Q32-Q35). Manager reviews the PR; Harry merges.
 
+
+## 2026-12-12 — P3 merged; post-merge housekeeping
+- P3 merged (PR #2, merge commit). `night_returns` now says in its docstring and in `PROVENANCE.md` that uninvested nights are NaN, not 0.0, a deliberate
+  change from the source; a public test checks the docstring. House rule 10 added: before committing the shared handoff file, look at its diff and stop if it
+  holds another project's uncommitted lines.
+- Dogfooding the library in the regime-detection project is deferred to v0.2 (it stays on its vendored code for pre-registration v1).

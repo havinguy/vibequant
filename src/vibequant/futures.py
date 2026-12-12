@@ -279,7 +279,9 @@ def night_returns(f1: pd.DataFrame, f2: pd.DataFrame) -> pd.DataFrame:
     Buy at a close, sell at the next open. Entry is the previous front-month close, except on a roll day, where
     the front-month series switches contract between the close and the open: there the entry is the previous
     *second-month* close (the contract that becomes the front month), so the roll basis is not booked as a
-    return. Where that second-month close does not exist the night is uninvested (NaN return).
+    return. Where that second-month close does not exist the night is uninvested and its return is **NaN, not 0.0**: a deliberate
+    change from the source, whose ``build`` filled uninvested nights with 0.0 (needed for its equity curve). A mean taken over all
+    rows of the NaN version skips those nights; a mean over the 0.0 version silently includes them as zero-return nights.
 
     ``f1`` and ``f2`` are date-indexed frames with ``open`` and ``close`` (``f1`` may also carry ``high``,
     ``low``, ``volume``, ``open_suspicious``, which are passed through). The first row has no previous close and
