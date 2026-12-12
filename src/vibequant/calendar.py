@@ -59,6 +59,8 @@ def load_holidays(table: pd.DataFrame | str | Path) -> pd.DatetimeIndex:
     return dates.sort_values()
 
 
+# rewritten from the logic in vn30-index-effect@f43f3fc src/build_pre2018_membership.py (next_td, prev_td) and
+# overnight-effect@2d6d993 src/futures_roll_gap_repair.py (calendar); linear scans replaced by searchsorted
 class TradingCalendar:
     """Sorted trading dates with next/previous lookups and gap lengths."""
 
