@@ -207,9 +207,21 @@ hooks).
 - Room-shareholding and index-provider reclassification data move to v0.2; statistics helpers move to v0.2
   (leaning on statsmodels); a vnstock adapter comes after v0.1.
 - **Sequencing:** P2 = code extraction + reproduction gate first; reference-data sourcing is a separate track.
-- Remote `origin` = `https://github.com/havinguy/vibequant.git` added (local config only).
+- Remote `origin` = `https://github.com/havinguy/vibequant.git` added.
 - `scripts/prepublish_scan.sh` on the full history: exit 0.
-- **Push blocked, nothing pushed:** `git push -u origin main` failed twice (once in the sandbox, once with the
-  sandbox off for that single command) with "Repository not found". The repository does not exist or is not
-  visible to any credential on this Mac; the `gh` token is invalid and there are no SSH keys. No repository was
-  created and no credentials were changed. CI has therefore not run for either matrix leg.
+- First push attempt (2026-12-11) failed with "Repository not found": the repository did not exist yet.
+
+## 2026-12-12 — Private repository created, main pushed, CI green
+
+- Private GitHub repository created (visibility confirmed PRIVATE, empty), `scripts/prepublish_scan.sh` exited 0,
+  and `main` was pushed; remote `main` equals local HEAD.
+- **CI green** on the first run (run 48903463619): lint and tests on Python 3.11 and on Python 3.13, plus the
+  generic data-leak guard job. The 3.11 leg installed the 3.13-generated lockfile without problems.
+- **P0 closed; P1 inventory approved with changes** (decisions of 2026-12-11 recorded in `private/`).
+
+## 2026-12-12 — Housekeeping before P2
+
+- Project outline in `private/` replaced with Harry's updated version (records the 2026-12-08 decisions).
+- Every 2026-12-11 decision confirmed written down as RESOLVED in the questions file; the inventory's v0.1-cut
+  section updated to match (its body was stale).
+- Old pre-rebuild history bundle deleted from `private/` now that the push is verified.
