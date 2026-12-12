@@ -246,4 +246,4 @@ hooks).
 - Filter order changes counts: the limit-gap flag and any count taken from it work on the frame they receive, so the caller sets the
   order (docstring and a public test).
 - Open questions for Harry are in the private questions file (Q24-Q28; most now resolved). Manager reviews the PR; Harry merges.
-
+- Gate helper hardened (private): NaN positions must match exactly and an all-NaN compared column now fails unless the target marks it expected-NaN. Gate re-run: still 29/29 pass with the one documented target.
