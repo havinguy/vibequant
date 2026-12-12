@@ -1,0 +1,26 @@
+# Local hooks only: nothing is downloaded. One-time setup in a clone: `pip install pre-commit vibequant && pre-commit install`.
+# Never bypass with --no-verify; if a check is wrong, fix the check in its own commit and say why.
+minimum_pre_commit_version: "3.0.0"
+repos:
+  - repo: local
+    hooks:
+      - id: data-guard
+        name: data guard (size, extensions, data paths)
+        entry: python3 scripts/check_data_guard.py
+        language: system
+        pass_filenames: true
+        stages: [pre-commit]
+      - id: claims-register
+        name: claims register (status, CI, evidence files)
+        entry: vibequant check claims
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: prereg-locks
+        name: pre-registration locks (a change needs a dated deviation row)
+        entry: vibequant check locks
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]

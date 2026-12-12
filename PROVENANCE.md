@@ -45,6 +45,9 @@ Sources are read-only: text was read with `git show <commit>:<path>`; no source 
 | `membership.parser.shares_by_ticker`, `NUM`, `TICK`, `ADJ` | vn30-index-effect@f43f3fc | src/pdf_shares.py | same names | 2026-12-12 | docstring only |
 | `membership.parser.parse_pdf`, `norm`, `HEAD`, `RESERVE`, `ROW`, `TRIPLE` | vn30-index-effect@f43f3fc | src/parse_hose_lists.py | same names | 2026-12-12 | `pdfplumber` imported lazily (optional extra `[pdf]`); no path globals or `sys.path` edit; docstring |
 | `membership.parser.parse_lists` | vn30-index-effect@f43f3fc | src/parse_hose_lists.py | `main` | 2026-12-12 | takes a registry and a folder; computes no hashes, writes nothing; the hard-coded URL table and the press-sourced off-cycle entry are not carried over (cited changes go through `membership.apply_changes`) |
+| `scaffold.checks.check_claims` | vn30-index-effect@f43f3fc | src/check_integrity.py | `check_claims` | 2026-12-12 | no module globals or git writes; the register is found by its header; every row also needs a non-empty CI cell and at least one evidence path; evidence paths must be relative and inside the folder; duplicate ids and wrong cell counts are reported; returns a `CheckResult` instead of appending to a list; `staged=` reads the index |
+| `scaffold.checks.deviation_rows` | vn30-index-effect@f43f3fc | src/check_integrity.py | `dev_rows` | 2026-12-12 | public name; the section number in the heading is optional |
+| `scaffold.checks._resolve_commit` | vn30-index-effect@f43f3fc | src/check_integrity.py | `resolve_commit` | 2026-12-12 | takes the study folder; a plain reference is verified with `git rev-parse` |
 | `calendar.nth_weekday` | vn30-index-effect@f43f3fc | src/build_announcement_dates.py | `nth_weekday` | 2026-12-12 | docstring only |
 
 ## Rewritten from the logic only (no text copied)
@@ -57,6 +60,11 @@ Sources are read-only: text was read with `git show <commit>:<path>`; no source 
 | `integrity.check_prefix_unchanged` | overnight-effect@2d6d993 | src/track_forward.py (`check_raw_rows_unchanged`) | first N lines identical, hash-verified reference, fails closed |
 | `limits.limit_hit`, `limits.limit_hit_return` | overnight-effect@2d6d993; vn30-index-effect@f43f3fc | src/level_b.py, src/open_filter_audit.py, src/option_c_t2_equity.py; src/build_band_screen.py, src/h5_overlay.py | the four "hit the limit" comparisons, expressed as parameters (`kind`, `side`, `inclusive`, `tolerance`) |
 | `membership.apply_changes` | overnight-effect@2d6d993 | src/pit_build_membership.py (the `chain` of hard-coded add / drop sets) | applying dated adds and drops to a membership set; the new version requires a source on every change row |
+| `scaffold.checks.check_locks` | vn30-index-effect@f43f3fc | src/check_integrity.py (`check_locks`) | "a locked file's hash may change only with a new dated deviation row"; the source rewrote docs/LOCKS.csv and ran `git add`, this version only reports, and the lock row has a hand-updated `rows` column so each accepted change needs its own new row |
+| scaffold template `CLAUDE.md` | overnight-effect@2d6d993; vn30-index-effect@f43f3fc | CLAUDE.md (both) | the house rules (pre-register, HAC / block bootstrap, claims register with a CI and a status, verifier before "done", log, snapshots, evidence over assumption), rewritten generic with every study-specific line removed |
+| scaffold templates `claims-verifier.md`, `data-auditor.md` | overnight-effect@2d6d993; vn30-index-effect@f43f3fc | .claude/agents/claims-verifier.md (both), .claude/agents/data-auditor.md | the read-only skeptical-reviewer procedures, merged and made study-agnostic |
+| scaffold templates `preregistration-v1.md`, `.params.json`, `LOCKS.csv` | vn30-index-effect@f43f3fc | docs/preregistration-v1.md, docs/LOCKS.csv | the section layout (hypotheses, tests, inference, multiple testing, kill criteria, deviation log) and the lock file's columns; no study content |
+| scaffold template data guard and `.pre-commit-config.yaml` | this repository | scripts/check_generic.sh, .pre-commit-config.yaml | the generic rules (size, extensions, data paths), re-expressed as a portable script and local hooks; plus V30's idea of a hook that runs the integrity checks |
 
 ## New in P3, no source code behind it
 
@@ -65,3 +73,9 @@ Sources are read-only: text was read with `git show <commit>:<path>`; no source 
 `membership.TableError`, `futures.RepairError`, `sources.DataSource`, `sources.CSVSource`, `sources.SchemaError`, and the private
 helpers `membership.tables._snap`, `membership.capping._latest` / `_group_list` / `_check_columns`. `membership.parser.SIZE`
 (`{"VN30": 30, "VNMIDCAP": 70, "VN100": 100}`) is the source's table, listed with `parse_pdf` above.
+
+## New in P4, no source code behind it
+
+`scaffold.init_study`, `scaffold.ScaffoldError`, `scaffold.FILES`, `scaffold.CheckResult`, `scaffold.STATUSES`, the `vibequant` command line
+(`vibequant.cli`), the templates not listed above (`README.md`, `CLAIMS_REGISTER.md`, `QUESTIONS.md`, `PARKED.md`, `results/LOG.md`,
+`data/snapshots/README.md`, `.gitignore`), and the tests.

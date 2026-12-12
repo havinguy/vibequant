@@ -1,0 +1,27 @@
+# Data: never commit raw or vendor data
+data/*
+!data/snapshots/
+data/snapshots/*/*
+!data/snapshots/*/MANIFEST.sha256
+*.parquet
+*.feather
+*.pkl
+*.pickle
+*.tar.gz
+*.zip
+
+# Secrets
+.env
+*.key
+
+# Python and tooling
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# OS and editor
+.DS_Store
