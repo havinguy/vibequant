@@ -207,4 +207,9 @@ hooks).
 - Room-shareholding and index-provider reclassification data move to v0.2; statistics helpers move to v0.2
   (leaning on statsmodels); a vnstock adapter comes after v0.1.
 - **Sequencing:** P2 = code extraction + reproduction gate first; reference-data sourcing is a separate track.
-- Remote `origin` added; push outcome in the next entry.
+- Remote `origin` = `https://github.com/havinguy/vibequant.git` added (local config only).
+- `scripts/prepublish_scan.sh` on the full history: exit 0.
+- **Push blocked, nothing pushed:** `git push -u origin main` failed twice (once in the sandbox, once with the
+  sandbox off for that single command) with "Repository not found". The repository does not exist or is not
+  visible to any credential on this Mac; the `gh` token is invalid and there are no SSH keys. No repository was
+  created and no credentials were changed. CI has therefore not run for either matrix leg.
