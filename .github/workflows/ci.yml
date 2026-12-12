@@ -38,3 +38,26 @@ jobs:
         run: ruff check .
       - name: Test (pytest)
         run: pytest -q
+
+  # Q36: what a new user gets. A fresh venv, no lockfile: pip resolves the newest pandas and numpy that
+  # pyproject allows, and the whole public suite runs on them. A failure here is reported, not "fixed"
+  # by capping a version without asking.
+  latest:
+    name: Latest deps (Python 3.13, unpinned)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Fresh venv, install the package with the pdf extra and pytest, no lockfile
+        run: |
+          python -m venv "$RUNNER_TEMP/latest-venv"
+          "$RUNNER_TEMP/latest-venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/latest-venv/bin/python" -m pip install ".[pdf]" pytest
+      - name: Report the versions pip resolved
+        run: |
+          "$RUNNER_TEMP/latest-venv/bin/python" -m pip list --format=freeze | grep -i -E "^(numpy|pandas|pdfplumber|pdfminer.six|pillow|pypdfium2|pytest|vibequant)==" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Test (pytest, full public suite)
+        run: |
+          "$RUNNER_TEMP/latest-venv/bin/python" -m pytest -q

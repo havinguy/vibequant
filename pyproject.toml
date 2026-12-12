@@ -24,8 +24,14 @@ dev = [
     "pre-commit>=3.5",
 ]
 
+[project.scripts]
+vibequant = "vibequant.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"vibequant.scaffold" = ["templates/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

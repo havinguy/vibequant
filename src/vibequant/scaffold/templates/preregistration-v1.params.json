@@ -1,0 +1,18 @@
+{
+  "_doc": "Parameters referred to by docs/preregistration-v1.md. Every value is fixed before any outcome is computed; a change after the lock needs a dated deviation row in section 12. null means 'not decided yet'.",
+  "sample": {"start": null, "end": null, "universe": null, "point_in_time_rule": null, "snapshot": null},
+  "windows": {"estimation": null, "event": null, "horizons": []},
+  "inference": {
+    "method": null,
+    "hac_lag_rule": null,
+    "bootstrap": {"block": null, "unit": null, "draws": null, "seed": null},
+    "cluster_on": null,
+    "calibration": null
+  },
+  "families": {"A": {"tests": [], "correction": null, "alpha": null}},
+  "exploratory": [],
+  "kill_criteria": [],
+  "model_selection": {"fixed": [], "chosen_from": [], "criterion": null, "uses_outcome": false},
+  "power": {"minimum_effect": null, "power": null, "noise_estimate": null},
+  "robustness": []
+}
