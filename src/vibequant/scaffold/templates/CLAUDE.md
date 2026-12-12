@@ -16,7 +16,8 @@ A choice made only in conversation does not bind the work.
    No naive iid t-statistic on overlapping or clustered observations. The multiple-testing rule is fixed in the pre-registration.
 3. **Every claim goes into `CLAIMS_REGISTER.md`** with evidence file(s), a 95% CI and a status from
    `supported`, `undetermined`, `untestable`, `retired`. A CI that includes zero is not "supported". `vibequant check claims` checks
-   the form (valid status, a CI cell, evidence files that exist); whether a status fits its CI is judged by the `claims-verifier`.
+   the form (valid status, a CI cell, evidence files that exist; `[none]` as a CI only for `untestable` or `retired`). It does not read the interval:
+   whether a status fits its CI, including the zero-CI rule, is judged by the `claims-verifier`.
 4. **`results/` wins over prose.** If a summary and a results file disagree, the results file is right: fix the prose, and never let one
    row mix a pre-fix and a post-fix number.
 5. **Nothing is finished until it has been checked:** have the `claims-verifier` subagent (`.claude/agents/claims-verifier.md`) review the work first.

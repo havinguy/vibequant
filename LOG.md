@@ -285,3 +285,7 @@ hooks).
 - An independent claims-verifier checked the exit criterion from a clean venv install, the validators, every template and the provenance; its findings
   (a lock-record bypass, looser evidence and CI rules, wording that matched an earlier house-rule file, a missing log entry) are fixed.
 - Open questions for Harry are in the private questions file. Manager reviews the PR; Harry merges.
+
+- P4 review follow-ups: a CI job "Latest deps" (Python 3.13, fresh venv, no lockfile, pip resolves the newest allowed versions, full public suite); the claims
+  check now accepts a CI of `[none]` alone only for `untestable` and `retired` claims (the scaffold documents that the zero-CI judgement stays with the
+  claims-verifier); the scaffold README says to install vibequant from a clone of its repository until the PyPI release. A `lock accept` command is a v0.2 item.

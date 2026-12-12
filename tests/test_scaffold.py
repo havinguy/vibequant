@@ -420,7 +420,7 @@ def test_ci_placeholders_are_matched_after_dropping_punctuation(study):
     for ci in ("TBD.", "n/a", "-", "TODO"):
         write_claims(study, f"| C1 | x | results/LOG.md | supported | {ci} |")
         assert any("CI cell is empty or a placeholder" in p for p in check_claims(study).problems), ci
-    for ci in ("n/a (count)", "[none]", "-0.1..0.4 [calc]"):
+    for ci in ("n/a (count)", "-0.1..0.4 [calc]"):  # "[none]" alone is covered by its own test
         write_claims(study, f"| C1 | x | results/LOG.md | supported | {ci} |")
         assert check_claims(study).ok, ci
 
@@ -506,3 +506,34 @@ def test_the_guard_matches_folder_names_exactly_as_documented(study):
 def test_a_title_that_looks_like_a_placeholder_is_not_expanded(tmp_path):
     init_study(tmp_path / "p", "Study {{DATE}} {{TITLE}}", git=False)
     assert (tmp_path / "p/README.md").read_text().startswith("# Study {{DATE}} {{TITLE}}")
+
+
+@pytest.mark.parametrize(
+    "status, ok",
+    [
+        ("supported", False),
+        ("undetermined", False),
+        ("untestable", True),
+        ("retired", True),
+        ("Retired", True),
+    ],
+)
+def test_none_is_a_valid_ci_only_for_untestable_and_retired_claims(study, status, ok):
+    for cell in ("[none]", "none", "[NONE]."):
+        write_claims(study, f"| C1 | x | results/LOG.md | {status} | {cell} |")
+        res = check_claims(study)
+        assert res.ok == ok, (status, cell, res.problems)
+        if not ok:
+            assert "valid only for status" in res.problems[0]
+    # an interval that carries the marker is not "no CI": it passes for any status
+    write_claims(study, f"| C1 | x | results/LOG.md | {status} | 0.1..0.4 [none] |")
+    assert check_claims(study).ok
+
+
+def test_the_scaffold_documents_where_the_ci_judgement_lives(study):
+    claude = (study / "CLAUDE.md").read_text()
+    assert "does not read the interval" in claude and "judged by the `claims-verifier`" in claude
+    assert "`[none]` as a CI only for `untestable` or `retired`" in claude
+    assert "valid only for `untestable` and `retired`" in (study / "CLAIMS_REGISTER.md").read_text()
+    readme = (study / "README.md").read_text()
+    assert "clone of the vibequant repository" in readme and "PyPI" in readme

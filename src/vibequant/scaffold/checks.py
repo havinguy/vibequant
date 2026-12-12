@@ -19,15 +19,14 @@ __all__ = ["STATUSES", "CheckResult", "check_claims", "check_locks", "deviation_
 STATUSES = ("supported", "undetermined", "untestable", "retired")
 _PLACEHOLDER_CI = {
     "",
-    "-",
-    "--",
-    "—",
-    "?",
     "tbd",
     "todo",
-    "n/a",
     "na",
-}  # "n/a (count)" is accepted: it says why there is none
+}  # compared after dropping punctuation: "n/a (count)" ("nacount") says why there is none and passes
+_NO_CI_STATUSES = (
+    "untestable",
+    "retired",
+)  # the only statuses for which "no CI available" is a legitimate entry
 
 
 @dataclass(frozen=True)
@@ -91,7 +90,8 @@ def check_claims(
 
     The table is found by its header row (cells ``id``, an evidence column, ``status`` and a CI column). Evidence cells are split on ``;`` and ``,``
     after removing parenthesised notes; each path must be an existing *file* inside the folder (a folder, a glob or a symlink that leaves the
-    folder is reported as missing). A CI cell of ``tbd``, ``todo`` or ``n/a`` is a placeholder and fails; ``n/a (count)`` and ``[none]`` pass.
+    folder is reported as missing). A CI cell of ``tbd``, ``todo`` or ``n/a`` is a placeholder and fails. ``[none]`` alone (no interval) is valid only for status
+    ``untestable`` or ``retired``; ``supported`` and ``undetermined`` need an interval (or ``n/a (count)`` for a pure count).
     This checks the form of the register, not whether a status fits its CI: the claims-verifier judges that. An empty table is valid; a
     missing register, a missing header or a register that is not UTF-8 is not.
     """
@@ -150,10 +150,16 @@ def check_claims(
         status = cells[cols["status"]].lower()
         if status not in STATUSES:
             problems.append(f"claims {cid}: status {cells[cols['status']]!r} is not one of {list(STATUSES)}")
-        if cols["ci"] >= 0 and re.sub(r"[^a-z0-9]", "", cells[cols["ci"]].lower()) in _PLACEHOLDER_CI:
-            problems.append(
-                f"claims {cid}: CI cell is empty or a placeholder (write the interval and [file]/[calc]/[none], or 'n/a (count)')"
-            )
+        if cols["ci"] >= 0:
+            ci_key = re.sub(r"[^a-z0-9]", "", cells[cols["ci"]].lower())
+            if ci_key in _PLACEHOLDER_CI:
+                problems.append(
+                    f"claims {cid}: CI cell is empty or a placeholder (write the interval and [file]/[calc], or 'n/a (count)')"
+                )
+            elif ci_key == "none" and status not in _NO_CI_STATUSES:
+                problems.append(
+                    f"claims {cid}: a CI of [none] is valid only for status {list(_NO_CI_STATUSES)}; a {status or 'blank'!r} claim needs an interval"
+                )
         if cols["evidence"] >= 0:
             text = re.sub(r"\(.*?\)", "", cells[cols["evidence"]])
             paths = [p.strip().strip("`") for p in re.split(r"[;,]", text) if p.strip().strip("`")]

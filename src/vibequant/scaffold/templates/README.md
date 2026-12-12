@@ -5,7 +5,8 @@ Scaffolded {{DATE}} by `vibequant init`. Start with `CLAUDE.md` (house rules) an
 One-time setup in a fresh clone:
 
 ```
-pip install pre-commit      # and install vibequant (it provides the `vibequant` command)
+pip install pre-commit
+pip install <path to a clone of the vibequant repository>   # provides the `vibequant` command; it moves to PyPI at the 1.0 release
 pre-commit install
 ```
 
