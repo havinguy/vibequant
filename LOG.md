@@ -247,3 +247,19 @@ hooks).
   order (docstring and a public test).
 - Open questions for Harry are in the private questions file (Q24-Q28; most now resolved). Manager reviews the PR; Harry merges.
 - Gate helper hardened (private): NaN positions must match exactly and an all-NaN compared column now fails unless the target marks it expected-NaN. Gate re-run: still 29/29 pass with the one documented target.
+
+## 2026-12-12 — P3: index membership, futures and sources (branch p3-index-futures, PR #2 open, not merged)
+
+**Done**
+- New modules: `futures` (expiry and roll days, KRX-style codes for the known years, front-month stitching, a pure roll-gap repair, gross roll-fixed
+  night returns), `membership` (HOSE list PDF parser as one module, point-in-time `members` / `apply_changes` where every change row needs a
+  source, review schedule and capping-date rules, capping, rebuild and validation, table validation), `sources` (`DataSource`, `CSVSource` with a
+  declared schema). Extracted text carries provenance headers and `PROVENANCE.md` rows; no table, group list, holiday table, link list or data ships.
+- The PDF parser needs the optional extra `[pdf]` (pdfplumber, pinned in the lock; the versions are inferred, see the lock header); it is imported
+  lazily and the core stays pandas + numpy. The parser tests write real PDFs by hand.
+- `roll_days` needs a complete trading calendar (its docstring says why). Nothing under `src/` carries the old first-night logic (public test).
+- Public tests: 154 passed on synthetic data only. Ruff clean.
+- P3 reproduction gate: 14/14 targets pass, including the two first-night files in full; the P2 targets re-run at 29/29 (one documented
+  source discrepancy). One target was dropped to v0.2 by decision. Details are private.
+- Open questions for Harry are in the private questions file (Q32-Q35). Manager reviews the PR; Harry merges.
+
