@@ -1,0 +1,113 @@
+"""Review schedule and capping-date rules of the HOSE VN30 / VN100 reviews.
+
+None of these rules has been checked against a HOSE document inside this library. Each docstring says where
+the rule comes from; the citation of the HOSE rule text is a task of the reference-data sourcing track.
+"""
+
+from __future__ import annotations
+
+import pandas as pd
+
+from vibequant.calendar import nth_weekday
+
+__all__ = [
+    "cap_date",
+    "cutoff",
+    "eff_of_snapshot",
+    "ff_round",
+    "first_monday",
+    "review_effective_dates",
+    "rule_ad",
+    "third_wed",
+]
+
+
+def first_monday(year: int, month: int) -> pd.Timestamp:
+    """The first Monday of a month."""
+    first = pd.Timestamp(year, month, 1)
+    return (first + pd.offsets.Week(weekday=0)) if first.weekday() != 0 else first
+
+
+# from overnight-effect@2d6d993 src/pit_build_membership.py (eff_of_snapshot)
+# changes: a snapshot month outside Jan/Apr/Jul/Oct raises a clear ValueError instead of a KeyError
+def eff_of_snapshot(s) -> pd.Timestamp:
+    """Effective date of a quarterly snapshot: the first Monday of Feb / May / Aug / Nov after a Jan / Apr / Jul / Oct snapshot.
+
+    Rule as implemented in overnight-effect src/pit_build_membership.py (reviews effective on the first Monday of
+    Feb and Aug, with quarterly cap-factor refreshes in May and Nov, as described in that study's
+    pit-vn30-rebuild-spec.md); HOSE citation pending (sourcing track). A holiday on that Monday moves the real
+    effective date to the next trading day: apply a trading calendar to the result.
+    """
+    d = pd.Timestamp(s)
+    if d.month not in (1, 4, 7, 10):
+        raise ValueError(f"snapshot month must be Jan, Apr, Jul or Oct, not {d.month}")
+    m = {1: 2, 4: 5, 7: 8, 10: 11}[d.month]
+    return first_monday(d.year, m)
+
+
+def review_effective_dates(years, months=(2, 5, 8, 11)) -> list[pd.Timestamp]:
+    """The first Mondays of the given months for each year (before any holiday shift). Same rule as ``eff_of_snapshot``."""
+    return [first_monday(y, m) for y in years for m in months]
+
+
+# from vn30-index-effect@f43f3fc src/build_announcement_dates.py (rule_ad)
+def rule_ad(eid: str):
+    """Calendar rule for the announcement date of a periodic review, as ``(date, label)``.
+
+    ``eid`` is ``R<YYYY>-<MM>`` for a periodic review (``OC...`` for an off-cycle one: no rule, returns ``(None, text)``).
+    The 3rd Monday of Jan / Jul for reviews up to and including Jan 2025 (label "rules <=v3.x"); the 3rd Wednesday
+    from the Jul 2025 review (label "rules v4.0").
+
+    Rule as implemented in vn30-index-effect src/build_announcement_dates.py, where it is used only as a cross-check
+    of announcement dates found in dated documents; that file ties the labels to the HOSE index rules (v4.0 from
+    2025). HOSE citation pending (sourcing track).
+    """
+    if eid.startswith("OC"):
+        return None, "off-cycle: no calendar rule"
+    y, m = int(eid[1:5]), int(eid[6:8])
+    if (y, m) <= (2025, 1):
+        return nth_weekday(y, m, 0, 3), "3rd Monday (rules <=v3.x)"
+    return nth_weekday(y, m, 2, 3), "3rd Wednesday (rules v4.0)"
+
+
+# from overnight-effect@2d6d993 src/pit_reconstruct.py (third_wed)
+def third_wed(y, m):
+    """The third Wednesday of a month."""
+    d = pd.Timestamp(y, m, 1)
+    d += pd.Timedelta(days=(2 - d.weekday()) % 7)
+    return d + pd.Timedelta(days=14)
+
+
+# from overnight-effect@2d6d993 src/pit_reconstruct.py (cutoff)
+def cutoff(d):
+    """Capping cutoff for an effective date ``d``: the latest third Wednesday of Jan / Apr / Jul / Oct that is on or before ``d - 5 days``.
+
+    Rule as implemented in overnight-effect src/pit_reconstruct.py; the "HOSE-Index Ground Rules v4.0" section
+    numbers that study cites are §7.4-7.5 (cap limits) and §7.8 (iterative procedure), from an English translation
+    (the Vietnamese original prevails). The cutoff rule itself is not in that spec: HOSE citation pending (sourcing track).
+    """
+    d = pd.Timestamp(d) - pd.Timedelta(days=5)
+    cands = [third_wed(y, m) for y in (d.year - 1, d.year) for m in (1, 4, 7, 10)]
+    return max(c for c in cands if c <= d)
+
+
+# from overnight-effect@2d6d993 src/pit_reconstruct.py (cap_date)
+# changes: DATA_START (a module global, 2018-11-21 there) is a parameter
+def cap_date(d, data_start=None):
+    """Date whose prices fix the capping factors for effective date ``d``: ``cutoff(d)``, floored at ``data_start``.
+
+    ``data_start`` is the first date you have prices for; an earlier cutoff then uses that day's prices (flag it).
+    Rule as implemented in overnight-effect src/pit_reconstruct.py; HOSE citation pending (sourcing track).
+    """
+    c = cutoff(d)
+    return c if data_start is None else max(c, pd.Timestamp(data_start))
+
+
+# from overnight-effect@2d6d993 src/pit_build_membership.py (ff_round)
+def ff_round(x):
+    """Round a free-float percentage: below 15 to the nearest integer, otherwise to the nearest 5.
+
+    Rule as implemented in overnight-effect src/pit_build_membership.py; HOSE methodology citation pending
+    (sourcing track).
+    """
+    return float(round(x)) if x < 15 else float(5 * round(x / 5))

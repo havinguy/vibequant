@@ -24,6 +24,27 @@ Sources are read-only: text was read with `git show <commit>:<path>`; no source 
 | `integrity.quality_flags` | overnight-effect@2d6d993 | src/level_a.py | `quality_flags` | 2026-12-12 | none |
 | `integrity.read_csv_manifest`, `integrity.verify_csv_manifest` | vn30-index-effect@f43f3fc | src/check_integrity.py | `check_manifests` | 2026-12-12 | split into a reader and a verifier; takes a manifest and a base folder instead of the repo root and a global `fails` list; returns a result object; hashes are stripped and lower-cased before comparing; `is_file()` replaces `exists()`; a manifest without `file` / `sha256` columns raises `ManifestError` (the source silently counted 0 rows) |
 | `integrity.COLS`, `FLAG_TOL`, `PRICE_TOL`, `MARKET_CLOSE`, `VN_TZ` | overnight-effect@2d6d993 | src/fetch_indices.py | module constants | 2026-12-12 | values unchanged; `VN_TZ` is now the zone name string |
+| `futures.expiry_of` | overnight-effect@2d6d993 | src/forward_bar_audit.py | `expiry_of` | 2026-12-12 | docstring only (src/futures_roll_gap_repair.py has an identical copy; one kept) |
+| `futures.roll_days` | overnight-effect@2d6d993 | src/level_c_futures.py | `roll_days` | 2026-12-12 | docstring only |
+| `futures.krx_code` | overnight-effect@2d6d993 | src/forward_bar_audit.py | `krx` | 2026-12-12 | renamed; month and year tables are private constants; outside the known years (2026, 2027) it raises `ValueError` (the source raised `KeyError`); no extrapolation without a cited KRX/HNX scheme |
+| `futures.stitch` | overnight-effect@2d6d993 | src/forward_bar_audit.py | `stitch` | 2026-12-12 | contracts, month list and contract naming are parameters (no `CONTRACTS` / `krx` globals); also covers the same rule in src/futures_roll_gap_repair.py `contract_front_series`; returns an empty frame when nothing stitches |
+| `futures.missing_post_expiry_days` | overnight-effect@2d6d993 | src/futures_roll_gap_repair.py | `step0` (the post-expiry table) | 2026-12-12 | takes frames and a calendar instead of reading files; returns the table only; column names lower-cased (`in_f1`, `f2_has_bar`) |
+| `futures.front_match` | overnight-effect@2d6d993 | src/futures_roll_gap_repair.py | `match_table` ("all overlap" subset) | 2026-12-12 | one subset, returns a dict; same tolerance (0.051) and the same `np.isclose` call |
+| `futures.repair` | overnight-effect@2d6d993 | src/futures_roll_gap_repair.py | `repair` | 2026-12-12 | pure: frames in, `(repaired, inserted)` out, nothing written; the 99% close-match gate is computed inside (was passed in as `val_ok`); the `source` wording is a parameter (the original named the data vendor); `open_suspicious` recomputed with `integrity.flag_suspicious` |
+| `futures.night_returns` | overnight-effect@2d6d993 | src/level_c_futures.py; src/futures_basis_decomp.py | `build` (gross part); `futures_nights` | 2026-12-12 | no costs, equity or statistics; frames in; uninvested nights are NaN (was 0.0 in `build`); night label from `returns.classify_nights`; `prev_date` taken from the raw series before the first row is dropped; adds `expiry`, `dte`, `near_expiry` from `futures_nights` |
+| `membership.eff_of_snapshot` | overnight-effect@2d6d993 | src/pit_build_membership.py | `eff_of_snapshot` | 2026-12-12 | unsupported snapshot months raise `ValueError` (was `KeyError`); docstring cites the rule's origin |
+| `membership.third_wed`, `membership.cutoff` | overnight-effect@2d6d993 | src/pit_reconstruct.py | `third_wed`, `cutoff` | 2026-12-12 | docstrings only |
+| `membership.cap_date` | overnight-effect@2d6d993 | src/pit_reconstruct.py | `cap_date` | 2026-12-12 | `DATA_START` (module global) is the `data_start` parameter |
+| `membership.ff_round` | overnight-effect@2d6d993 | src/pit_build_membership.py | `ff_round` | 2026-12-12 | docstring only |
+| `membership.rule_ad` | vn30-index-effect@f43f3fc | src/build_announcement_dates.py | `rule_ad` | 2026-12-12 | docstring only |
+| `membership.cap_factors` | overnight-effect@2d6d993 | src/pit_reconstruct.py | `cap_factors` | 2026-12-12 | none to the logic; the related-group labels are an argument (no group table ships) |
+| `membership.capping_factors`, `membership.rebuild` | overnight-effect@2d6d993 | src/pit_reconstruct.py | `main` (factor loop; daily reconstruction loop) | 2026-12-12 | frames and parameters instead of files and globals; variant, `data_start`, group and sector tables are arguments; published index series optional; nothing written |
+| `membership.validate_rebuild` | overnight-effect@2d6d993 | src/pit_validate.py | `stats` | 2026-12-12 | returns the numbers only; column names are parameters |
+| `membership.build_weights` | overnight-effect@2d6d993 | src/pit_dayofweek_2x2.py | `build_weights` | 2026-12-12 | frames and parameters instead of module globals; the table defines the names on each date (the interpolation `sf_ref` used for names outside the table is not carried over); `latest_shares` is a parameter |
+| `membership.validate_table` | vn30-index-effect@f43f3fc | src/merge_eras.py | assertions in `vn30`, `vn100` | 2026-12-12 | assertions become `TableError` with the failing dates; size and the disjoint partner are parameters |
+| `membership.parser.shares_by_ticker`, `NUM`, `TICK`, `ADJ` | vn30-index-effect@f43f3fc | src/pdf_shares.py | same names | 2026-12-12 | docstring only |
+| `membership.parser.parse_pdf`, `norm`, `HEAD`, `RESERVE`, `ROW`, `TRIPLE` | vn30-index-effect@f43f3fc | src/parse_hose_lists.py | same names | 2026-12-12 | `pdfplumber` imported lazily (optional extra `[pdf]`); no path globals or `sys.path` edit; docstring |
+| `membership.parser.parse_lists` | vn30-index-effect@f43f3fc | src/parse_hose_lists.py | `main` | 2026-12-12 | takes a registry and a folder; computes no hashes, writes nothing; the hard-coded URL table and the press-sourced off-cycle entry are not carried over (cited changes go through `membership.apply_changes`) |
 | `calendar.nth_weekday` | vn30-index-effect@f43f3fc | src/build_announcement_dates.py | `nth_weekday` | 2026-12-12 | docstring only |
 
 ## Rewritten from the logic only (no text copied)
@@ -35,3 +56,10 @@ Sources are read-only: text was read with `git show <commit>:<path>`; no source 
 | `integrity.DataCap`, `integrity.freeze_boundary` | overnight-effect@2d6d993 | src/data_cap.py, src/track_forward.py (`freeze_boundary`) | frozen-versus-live file resolution, end-date assertion, write-once boundary; the module globals and `__main__` / environment check are replaced by constructor arguments |
 | `integrity.check_prefix_unchanged` | overnight-effect@2d6d993 | src/track_forward.py (`check_raw_rows_unchanged`) | first N lines identical, hash-verified reference, fails closed |
 | `limits.limit_hit`, `limits.limit_hit_return` | overnight-effect@2d6d993; vn30-index-effect@f43f3fc | src/level_b.py, src/open_filter_audit.py, src/option_c_t2_equity.py; src/build_band_screen.py, src/h5_overlay.py | the four "hit the limit" comparisons, expressed as parameters (`kind`, `side`, `inclusive`, `tolerance`) |
+| `membership.apply_changes` | overnight-effect@2d6d993 | src/pit_build_membership.py (the `chain` of hard-coded add / drop sets) | applying dated adds and drops to a membership set; the new version requires a source on every change row |
+
+## New in P3, no source code behind it
+
+`membership.members`, `membership.first_monday`, `membership.review_effective_dates`, `membership.parser.SourceRegistry` /
+`ListSource` (a links-only registry replacing a hard-coded URL table), `sources.DataSource`, `sources.CSVSource`,
+`sources.SchemaError`.
