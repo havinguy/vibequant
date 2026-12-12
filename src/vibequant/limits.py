@@ -116,6 +116,31 @@ class BandTable:
                 raise ValueError(f"band table has overlapping ranges for exchange {ex!r}")
         self._t = t.sort_values(["exchange", "start"]).reset_index(drop=True)
 
+    @classmethod
+    def shipped(cls, applies_to: str = "normal") -> BandTable:
+        """The shipped band eras (``vibequant.reference.bands()``) for one ``applies_to`` value.
+
+        Rows with other ``applies_to`` values (``first_day``, ``resumption``, ``other``) are separate
+        regimes; pick one at a time. Only eras with a cited public document are shipped, so a date
+        before the first shipped era raises ``KeyError`` on lookup.
+        """
+        from vibequant import reference
+
+        b = reference.bands()
+        b = b[b["applies_to"] == applies_to]
+        if b.empty:
+            raise ValueError(f"no shipped band rows with applies_to={applies_to!r}")
+        rows = pd.DataFrame(
+            {
+                "exchange": b["exchange"],
+                "start": b["start"],
+                "end": b["end"],
+                "band": b["band_pct"] / 100.0,
+                "source": b["source_url"],
+            }
+        )
+        return cls(rows.reset_index(drop=True))
+
     @property
     def table(self) -> pd.DataFrame:
         return self._t.copy()

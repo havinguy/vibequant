@@ -32,6 +32,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "vibequant.scaffold" = ["templates/*"]
+"vibequant.reference" = ["*.csv"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

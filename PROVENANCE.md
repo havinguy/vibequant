@@ -79,3 +79,18 @@ helpers `membership.tables._snap`, `membership.capping._latest` / `_group_list` 
 `scaffold.init_study`, `scaffold.ScaffoldError`, `scaffold.FILES`, `scaffold.CheckResult`, `scaffold.STATUSES`, the `vibequant` command line
 (`vibequant.cli`), the templates not listed above (`README.md`, `CLAIMS_REGISTER.md`, `QUESTIONS.md`, `PARKED.md`, `results/LOG.md`,
 `data/snapshots/README.md`, `.gitignore`), and the tests.
+
+## Reference data (Part A of the reference-data track), no source code behind it
+
+`src/vibequant/reference/hose_holidays.csv`, `hose_calendar_coverage.csv` and `price_bands.csv` are tables built by hand from public documents,
+one row per fact, each row carrying `source_url`, `source_doc`, `source_date` and `retrieved` (see `src/vibequant/reference/README.md`). Nothing
+comes from a vendor or a news site; vendor bar dates were used only as a private cross-check outside this repository and are not a source.
+
+| table | documents | note |
+|---|---|---|
+| holidays 2014, 2018, 2019, 2020, 2024-2027 (+ 2012 and 2013 ad-hoc closures) | HOSE annual and update notices (PDFs on `staticfile.hsx.vn`, or the notice page on `hsx.vn`) | the covered years are listed in `hose_calendar_coverage.csv`; every other year is a gap |
+| price bands, HOSE normal ±7% from 2013-01-15 | HOSE Decision 01/2013/QĐ-SGDHCM (10/01/2013) | restated by HOSE Decisions 342/QĐ-SGDHCM (2016) and 67/QĐ-SGDHCM (2018) and the HOSE rule guide of February 2026 |
+| price bands, HNX normal ±10% from 2013-01-15 | SSC letter 04/UBCK-PTTT (09/01/2013) | last restatement seen: SSC Q&A page of 23/12/2021 |
+| price bands, HOSE first day ±20% from 2007-04-17 | HOSE Decision 25/QĐ-TTGDHCM (17/04/2007), hosted by SSC | restated by the SSC Q&A page (2021) and the HOSE rule guide (2026); intermediate rule texts not read |
+
+`vibequant.reference` (loaders), `TradingCalendar.hose` and `BandTable.shipped` are new code.
