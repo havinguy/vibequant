@@ -101,6 +101,17 @@ def test_write_manifest_never_replaces_silently_and_files_can_be_chosen(tmp_path
         write_manifest(root, name="OTHER", files=["nope.txt"])
 
 
+def test_manifest_can_be_written_outside_the_folder_and_skips_the_default_manifest(tmp_path):
+    root = make_folder(tmp_path / "snap")
+    first = write_manifest(root)  # an existing manifest already lives in the folder
+    out = tmp_path / "elsewhere" / "own.sha256"
+    out.parent.mkdir()
+    write_manifest(root, output=out)
+    assert manifest_entries(out) == manifest_entries(first)  # neither manifest lists a manifest
+    assert verify_manifest(out, root).clean
+    assert not (root / "own.sha256").exists()
+
+
 def test_malformed_and_duplicate_manifest_lines_raise(tmp_path):
     root = make_folder(tmp_path / "snap")
     bad = root / "BAD.sha256"

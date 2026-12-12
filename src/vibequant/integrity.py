@@ -188,8 +188,12 @@ def write_manifest(
     files: Iterable[str | Path] | None = None,
     exclude: Iterable[str] = (".DS_Store",),
     overwrite: bool = False,
+    output: str | Path | None = None,
 ) -> Path:
     """Write ``<root>/<name>`` listing the SHA-256 of every file under ``root`` (or of ``files``).
+
+    ``output`` puts the manifest somewhere else (paths in it stay relative to ``root``), so a folder
+    that must not be touched can still be listed.
 
     The output is accepted by ``shasum -a 256 -c`` run from ``root``. An existing manifest is not
     replaced unless ``overwrite=True``; replacing a manifest silently is how a changed file gets
@@ -198,11 +202,15 @@ def write_manifest(
     root = Path(root)
     if not root.is_dir():
         raise FileNotFoundError(f"{root} is not a folder")
-    manifest = root / name
+    manifest = Path(output) if output is not None else root / name
     if manifest.exists() and not overwrite:
         raise WriteOnceError(f"{manifest} already exists; pass overwrite=True to replace it deliberately")
     rels = sorted({_norm(str(f)) for f in files}) if files is not None else _walk(root, exclude)
-    rels = [r for r in rels if r != name]
+    skip = {
+        name,
+        _norm(os.path.relpath(manifest, root)),
+    }  # a manifest never lists itself or the default manifest
+    rels = [r for r in rels if r not in skip]
     lines = []
     for rel in rels:
         p = root / rel
