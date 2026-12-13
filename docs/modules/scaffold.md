@@ -1,0 +1,3 @@
+# scaffold
+
+::: vibequant.scaffold
