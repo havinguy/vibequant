@@ -51,3 +51,25 @@ any range that touches an uncovered year and points to `from_observed_dates` or 
 - Not shipped (no read start date, or no decision read): HOSE ±5% before 2013-01-15, HNX ±7% before 2013-01-15, all UPCOM bands (the HNX decision was not
   found), HNX and UPCOM first-day bands, HOSE ex-rights-day ±20%, any 2008 temporary bands.
 - No tick sizes (v0.2).
+
+## `vn30_membership.csv` and `vn30_changes.csv` (VN30 point in time)
+`vn30_membership.csv`: `effective_date, ticker, shares_index, free_float_pct, source_tier, source_url, alt_source_url, source_doc, source_date, retrieved`.
+30 tickers on every one of 53 dates (2012-02-06 to 2026-08-03). `shares_index` is the HOSE "index shares" (khối lượng lưu hành tính chỉ số);
+`free_float_pct` is a percentage (85 means 85%; the 2012 launch list has one decimal). Both are filled **only** where the cited HOSE document discloses
+them and only from a document that was parsed; they are never interpolated. A ticker whose HOSE list number was revised by a HOSE effective-date
+notice of the same day has `shares_index` left empty (the list number is stale). The 2012-07, 2013-01 and 2013-07 lists give free float only.
+
+`source_tier` (the meaning of the old "confidence" flag):
+
+| tier | meaning |
+|---|---|
+| `hose_pdf` | the VN30 list (or quarterly update) is a HOSE document; `source_url` is the original on `staticfile.hsx.vn`, parsed. `alt_source_url` is a third-party copy with identical bytes, where one was found |
+| `hose_pdf_third_party` | the same, but only a third-party host's copy of the HOSE document was found (none in the current table) |
+| `hose_notice` | not a full list: membership = the previous shipped HOSE list with the add/drop of a single HOSE replacement notice applied (2013-09-24, 2015-07-14, 2026-05-13). Shares and free float only where the notice itself discloses them |
+| `review_rule` | membership only: unchanged since the cited HOSE snapshot. Dates are the nominal quarter dates (first Monday of Feb/May/Aug/Nov), not HOSE-stated dates. The claim rests on no HOSE replacement notice in the notice index listing VN30 for the interval |
+
+`effective_date` is the date the HOSE document states (for example 2023-05-04, not the first Monday, when HOSE was closed); `source_date` is the date of the
+document (its file-name date, equal to the notice's posting date). `vn30_changes.csv`: `effective_date, action (add|drop), ticker, review, source_url,
+source_doc, source_date, retrieved`: every add and drop, each citing the HOSE review-result notice (the page on `hsx.vn`) that announced it. Applying the
+change table to the first snapshot with `vibequant.membership.apply_changes` reproduces the membership on every shipped date (tested).
+The diff against the earlier study table is in `docs/vn30_table_diff.md`.

@@ -60,7 +60,13 @@ def rule_ad(eid: str):
 
     Rule as implemented in vn30-index-effect src/build_announcement_dates.py, where it is used only as a cross-check
     of announcement dates found in dated documents; that file ties the labels to the HOSE index rules (v4.0 from
-    2025). HOSE citation pending (sourcing track).
+    2025).
+
+    HOSE citation: HOSE-Index ground rules v4.0 (Decision 747/QĐ-SGDHCM, signed 30/12/2024, in force from March 2025; HOSE notice
+    "Bộ chỉ số HOSE-Index phiên bản 4.0", hsx.vn notice 1743452 and its attached summary): v4.0 moves the announcement of the
+    constituent change (Jan and Jul) and of the quarterly share/free-float update (Jan, Apr, Jul, Oct) to the 3rd Wednesday;
+    v3.1 (Decision 788/QĐ-SGDHCM of 25/10/2022) had the 3rd Monday. Article number of the full rule text: not read (only the HOSE
+    summary was fetched); see docs/hose_index_rule_citations.md.
     """
     if eid.startswith("OC"):
         return None, "off-cycle: no calendar rule"
@@ -85,6 +91,8 @@ def cutoff(d):
     Rule as implemented in overnight-effect src/pit_reconstruct.py; the "HOSE-Index Ground Rules v4.0" section
     numbers that study cites are §7.4-7.5 (cap limits) and §7.8 (iterative procedure), from an English translation
     (the Vietnamese original prevails). The cutoff rule itself is not in that spec: HOSE citation pending (sourcing track).
+    Note from the sourcing track: HOSE's own announcement day for the quarterly update was the 3rd *Monday* up to rules v3.1 and the 3rd
+    Wednesday from v4.0 (see ``rule_ad``); this function uses the third Wednesday for every date.
     """
     d = pd.Timestamp(d) - pd.Timedelta(days=5)
     cands = [third_wed(y, m) for y in (d.year - 1, d.year) for m in (1, 4, 7, 10)]
@@ -107,7 +115,10 @@ def cap_date(d, data_start=None):
 def ff_round(x):
     """Round a free-float percentage: below 15 to the nearest integer, otherwise to the nearest 5.
 
-    Rule as implemented in overnight-effect src/pit_build_membership.py; HOSE methodology citation pending
-    (sourcing track).
+    Rule as implemented in overnight-effect src/pit_build_membership.py. HOSE citation (found by the sourcing track): HOSE-Index ground
+    rules v2.3 §3.3.5 "Làm tròn tỷ lệ free-float khi tính toán chỉ số" (Decision 529/QĐ-SGDHCM of 20/12/2018), amended by HOSE's notice
+    of 26/03/2019 (hsx.vn notice 1115335): free float <= 15% rounds *up* in 1% steps, above 15% rounds *up* in 5% steps. **This function
+    rounds to the nearest value, not up**: it does not match that text; kept unchanged because the reproduction gate depends on it
+    (see docs/hose_index_rule_citations.md).
     """
     return float(round(x)) if x < 15 else float(5 * round(x / 5))

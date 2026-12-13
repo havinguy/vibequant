@@ -11,7 +11,7 @@ from importlib import resources
 
 import pandas as pd
 
-__all__ = ["SOURCE_DOMAINS", "bands", "coverage", "holidays"]
+__all__ = ["SOURCE_DOMAINS", "bands", "coverage", "holidays", "vn30_changes", "vn30_membership"]
 
 #: Hosts a shipped ``source_url`` may point to (public HOSE, SSC, government, VSD documents).
 SOURCE_DOMAINS = (
@@ -32,6 +32,8 @@ SOURCE_DOMAINS = (
     "mof.gov.vn",
     "www.mof.gov.vn",
     "static2.vietstock.vn",
+    "cmsv5.fiingroup.vn",
+    "file.fpts.com.vn",
     "web.archive.org",
 )
 
@@ -54,3 +56,17 @@ def coverage() -> pd.DataFrame:
 def bands() -> pd.DataFrame:
     """Price-limit eras: ``exchange, start, end, band_pct, applies_to, source_url, source_doc, ...``."""
     return _read("price_bands.csv", parse_dates=["start", "end"])
+
+
+def vn30_membership() -> pd.DataFrame:
+    """VN30 point-in-time membership: ``effective_date, ticker, shares_index, free_float_pct, source_tier, ...``.
+
+    30 tickers on every date. ``shares_index`` and ``free_float_pct`` (percent, e.g. 85 or 70.8) are filled only where the cited
+    HOSE document discloses them; ``source_tier`` is ``hose_pdf``, ``hose_pdf_third_party``, ``hose_notice`` or ``review_rule``.
+    """
+    return _read("vn30_membership.csv", parse_dates=["effective_date", "source_date"], keep_default_na=True)
+
+
+def vn30_changes() -> pd.DataFrame:
+    """Every add and drop between VN30 snapshots, each citing the HOSE notice that announced it."""
+    return _read("vn30_changes.csv", parse_dates=["effective_date", "source_date"])

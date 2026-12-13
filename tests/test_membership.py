@@ -160,7 +160,7 @@ def test_rule_ad_names_the_rule_version_it_encodes():
     )  # last review under the old rule
     assert rule_ad("R2025-07") == (dt.date(2025, 7, 16), "3rd Wednesday (rules v4.0)")
     assert rule_ad("OC2026-05") == (None, "off-cycle: no calendar rule")
-    assert "HOSE citation pending" in rule_ad.__doc__
+    assert "Decision 747/QĐ-SGDHCM" in rule_ad.__doc__  # v4.0 cited by the sourcing track
 
 
 def test_cap_date_rule_and_data_start_floor():
@@ -173,8 +173,9 @@ def test_cap_date_rule_and_data_start_floor():
     assert cap_date("2024-03-04", "2024-02-01") == pd.Timestamp(
         "2024-02-01"
     )  # floored at the first date with prices
-    for f in (cutoff, cap_date, ff_round, eff_of_snapshot):
+    for f in (cutoff, cap_date, eff_of_snapshot):  # no HOSE text found for these rules
         assert "citation pending" in f.__doc__
+    assert "529/QĐ-SGDHCM" in ff_round.__doc__ and "rounds to the nearest" in ff_round.__doc__
 
 
 def test_ff_round():

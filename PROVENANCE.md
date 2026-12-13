@@ -95,3 +95,11 @@ comes from a vendor or a news site; vendor bar dates were used only as a private
 | price bands, HOSE resumption ±20% from 2016-09-12 | HOSE Decision 341/QĐ-SGDHCM (22/08/2016), restated in Decisions 66 and 352 | |
 
 `vibequant.reference` (loaders), `TradingCalendar.hose` and `BandTable.shipped` are new code.
+
+## VN30 membership and change tables (Part B of the reference-data track)
+
+`src/vibequant/reference/vn30_membership.csv` and `vn30_changes.csv` start from the merged membership table of vn30-index-effect@f43f3fc (Q8); every date's member
+set was re-derived from the HOSE document cited on its rows (HOSE originals on `staticfile.hsx.vn`, parsed with `vibequant.membership.parser` or, for the
+2012-2017 lists, a private parser) and equals that base on every date. Shares and free float come only from those parsed documents. No vendor, news or
+broker data is used. `docs/vn30_table_diff.md` compares the table with the earlier study table (overnight-effect@2d6d993); `docs/hose_index_rule_citations.md`
+lists the HOSE-Index rule citations. New code: `vibequant.reference.vn30_membership`, `vn30_changes`.

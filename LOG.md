@@ -306,3 +306,15 @@ hooks).
 is one of the pages later cited. Nothing was clicked or submitted.
 
 **Evidence and limits**: see the private session log; open sourcing gaps are tracked there too. Merging is Harry's call.
+
+## 2026-12-13: reference data, Part B (branch sourcing-b-vn30, PR #6 open, not merged)
+
+**Done**
+- Shipped `vn30_membership.csv` (53 snapshot dates x 30 = 1,590 rows, 2012-02-06 to 2026-08-03) and `vn30_changes.csv` (122 adds and drops). Every date cites a HOSE document: 37 `hose_pdf`
+  (HOSE originals on `staticfile.hsx.vn`, 17 with an identical third-party copy recorded), 3 `hose_notice` (single replacement notices: 2013-09-24, 2015-07-14, 2026-05-13) and 13
+  `review_rule` (membership only, unchanged since the cited review). Shares and free float only from parsed HOSE documents; 35 list share counts revised by a same-day HOSE notice are left empty.
+- All 14 pre-2018 snapshots and the Jan-2020 review now have HOSE originals (the earlier table used images, news and a broker copy), and all 7 quarterly VN30 updates 2023-04 to 2026-04 were found.
+  Two quarterly dates move to HOSE's stated dates (2023-05-04, 2025-04-28). Membership is identical to the base table on every date.
+- `apply_changes` over the change table reproduces the membership on every shipped date (tested). Public tests for schema, 30 names per date, sources and domains, tier rules, and the loaders.
+- Rule citations (Q34): v4.0 for `rule_ad`, v2.3 and the 2019 amendment for `ff_round` (the function rounds to the nearest value, HOSE's text rounds up: reported, not changed); the rest stay "citation pending".
+  See `docs/hose_index_rule_citations.md`. Diff report: `docs/vn30_table_diff.md`.
