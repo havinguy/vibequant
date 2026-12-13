@@ -160,7 +160,7 @@ def test_rule_ad_names_the_rule_version_it_encodes():
     )  # last review under the old rule
     assert rule_ad("R2025-07") == (dt.date(2025, 7, 16), "3rd Wednesday (rules v4.0)")
     assert rule_ad("OC2026-05") == (None, "off-cycle: no calendar rule")
-    assert "HOSE citation pending" in rule_ad.__doc__
+    assert "Decision 747/QĐ-SGDHCM" in rule_ad.__doc__  # v4.0 cited by the sourcing track
 
 
 def test_cap_date_rule_and_data_start_floor():
@@ -173,12 +173,37 @@ def test_cap_date_rule_and_data_start_floor():
     assert cap_date("2024-03-04", "2024-02-01") == pd.Timestamp(
         "2024-02-01"
     )  # floored at the first date with prices
-    for f in (cutoff, cap_date, ff_round, eff_of_snapshot):
+    for f in (cutoff, cap_date, eff_of_snapshot):  # no HOSE text found for these rules
         assert "citation pending" in f.__doc__
+    assert "529/QĐ-SGDHCM" in ff_round.__doc__ and 'mode="nearest"' in ff_round.__doc__
 
 
 def test_ff_round():
-    assert [ff_round(x) for x in (14.4, 14.6, 15, 17.4, 17.6)] == [14.0, 15.0, 15.0, 15.0, 20.0]
+    # nearest: overnight-effect's rule
+    assert [ff_round(x, mode="nearest") for x in (14.4, 14.6, 15, 17.4, 17.6)] == [
+        14.0,
+        15.0,
+        15.0,
+        15.0,
+        20.0,
+    ]
+    # up (default): HOSE v2.3 section 3.3.5 as amended 2019: <= 15% up in 1% steps, above 15% up in 5% steps
+    assert [ff_round(x) for x in (13.55, 14.0, 14.01, 15, 15.01, 17.4, 20, 20.01, 99.9, 4.2)] == [
+        14.0,
+        14.0,
+        15.0,
+        15.0,
+        20.0,
+        20.0,
+        20.0,
+        25.0,
+        100.0,
+        5.0,
+    ]
+    assert ff_round(55.0000000001) == 55.0  # float noise does not jump a step
+    assert ff_round(13.55) == ff_round(13.55, mode="up")
+    with pytest.raises(ValueError, match="mode"):
+        ff_round(10, mode="down")
 
 
 # ---- capping -------------------------------------------------------------------------------------
@@ -300,3 +325,36 @@ def test_validate_rebuild_hand_values():
     assert v["rmse_bp"] == pytest.approx(np.sqrt(np.mean(e**2)) * 1e4)
     assert v["ann_te_pct"] == pytest.approx(np.std(e, ddof=1) * np.sqrt(252) * 100)
     assert v["corr"] == pytest.approx(np.corrcoef(R.rec[:3], R.pub[:3])[0, 1])
+
+
+def test_missing_shares_raise_with_the_date_and_tickers_and_are_never_filled():
+    from vibequant.membership import MissingSharesError, build_weights
+
+    days, p, mem = prices_and_members()
+    kw = {"data_start": "2024-02-01"}
+    hole = mem.copy()
+    hole.loc[hole.ticker.isin(["S2", "S5"]), "shares"] = np.nan
+    for fn in (capping_factors, build_weights):
+        with pytest.raises(MissingSharesError, match=r"2024-02-01.*S2.*S5"):
+            fn(hole, p, variant="A", **kw)
+    with pytest.raises(MissingSharesError, match="shares"):
+        rebuild(hole, p, days, variant="A", **kw)
+    # an explicit user fill is accepted; the table itself is not modified
+    assert capping_factors(hole, p, variant="A", shares_fill={"S2": 1000.0, "S5": 1000.0}, **kw)
+    assert hole["shares"].isna().sum() == 2
+    # missing free float always raises, in both variants
+    ff = mem.copy()
+    ff.loc[ff.ticker == "S1", "free_float"] = np.nan
+    for v in ("A", "B"):
+        with pytest.raises(MissingSharesError, match="free float"):
+            capping_factors(ff, p, variant=v, **kw)
+    assert capping_factors(ff, p, variant="B", free_float_fill={"S1": 100.0}, **kw)
+    # variant B never borrows a share count from another date either: it needs the complete table or an explicit latest_shares input
+    with pytest.raises(MissingSharesError, match="S2"):
+        capping_factors(hole, p, variant="B", **kw)
+    with pytest.raises(MissingSharesError, match="S2"):
+        capping_factors(hole, p, variant="b", **kw)  # case-insensitive variant
+    latest = pd.Series(1000.0, index=mem.ticker)
+    assert capping_factors(hole, p, variant="B", latest_shares=latest, **kw)
+    with pytest.raises(MissingSharesError, match="S2"):
+        capping_factors(hole, p, variant="B", latest_shares=latest.drop("S2"), **kw)
