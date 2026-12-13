@@ -23,6 +23,7 @@ __all__ = [
     "LIM_GROUP",
     "LIM_SECTOR",
     "LIM_STOCK",
+    "MissingSharesError",
     "build_weights",
     "cap_factors",
     "capping_factors",
@@ -31,6 +32,50 @@ __all__ = [
 ]
 
 LIM_STOCK, LIM_GROUP, LIM_SECTOR = 0.10, 0.15, 0.40
+
+
+class MissingSharesError(ValueError):
+    """A member has no share count or free float on a snapshot date. Nothing is filled silently: pass an explicit fill."""
+
+
+def _complete(members, variant, shares_fill=None, free_float_fill=None, latest_shares=None):
+    """Return ``members`` with every share count and free float present, or raise ``MissingSharesError``.
+
+    No carry-forward and no interpolation. A missing value is filled only from an explicit user-supplied mapping
+    (``shares_fill`` / ``free_float_fill``: ticker -> value). Variant "A" needs each snapshot's own share count; variant "B" needs
+    only the ``latest_shares`` you pass explicitly (a ticker -> shares series); without it variant "B" needs every snapshot's share count too, so
+    that nothing is borrowed from another date. Free float is needed on every snapshot row.
+    """
+    variant = str(variant).upper()
+    m = members.copy()
+    for col, fill in (("shares", shares_fill), ("free_float", free_float_fill)):
+        if fill is not None:
+            f = pd.Series(fill)
+            m[col] = m[col].where(m[col].notna(), m["ticker"].map(f))
+    bad = {}
+    miss_ff = m[m["free_float"].isna()]
+    if (
+        variant.startswith("B") and latest_shares is not None
+    ):  # variant B with an explicit latest-shares input
+        miss_sh = m[m["shares"].isna() & ~m["ticker"].isin(set(pd.Series(latest_shares).dropna().index))]
+    else:
+        miss_sh = m[m["shares"].isna()]
+    for kind, frame in (("shares", miss_sh), ("free float", miss_ff)):
+        for d, g in frame.groupby("effective_date"):
+            bad.setdefault(pd.Timestamp(d).date(), {}).setdefault(kind, []).extend(sorted(g["ticker"]))
+    if bad:
+        parts = [
+            f"{d}: {', '.join(f'{k} {v[:6]}' for k, v in kinds.items())}"
+            for d, kinds in sorted(bad.items())[:6]
+        ]
+        more = f" (+{len(bad) - 6} more dates)" if len(bad) > 6 else ""
+        raise MissingSharesError(
+            "members lack shares or free float on "
+            + "; ".join(parts)
+            + more
+            + ". Nothing is filled silently: pass shares_fill= / free_float_fill= (ticker -> value) or drop those dates."
+        )
+    return m
 
 
 # from overnight-effect@2d6d993 src/pit_reconstruct.py (cap_factors)
@@ -122,6 +167,8 @@ def capping_factors(
     sectors: Mapping[str, str] | None = None,
     use_sector: bool = False,
     latest_shares: pd.Series | None = None,
+    shares_fill=None,
+    free_float_fill=None,
 ) -> dict[pd.Timestamp, pd.Series]:
     """Capping factor of each member on each effective date, from the prices at the capping date.
 
@@ -131,13 +178,14 @@ def capping_factors(
     value on the capping date the date gets factors of 1 (uncapped), as the source does.
     """
     _check_columns(close, members)
+    members = _complete(members, variant, shares_fill, free_float_fill, latest_shares)
     last = latest_shares if latest_shares is not None else _latest(members)
     out = {}
     for d, g in members.groupby("effective_date"):
         g = g.set_index("ticker")
         co = cap_date(d, data_start)
         pco = close.loc[:co].ffill().iloc[-1].reindex(g.index)
-        sh = g.shares if variant.startswith("A") else last.reindex(g.index)
+        sh = g.shares if str(variant).upper().startswith("A") else last.reindex(g.index)
         m = (pco * sh * g.free_float / 100).values
         ok = ~np.isnan(m)
         c = np.ones(len(g))
@@ -169,6 +217,8 @@ def rebuild(
     published: pd.Series | None = None,
     factors: dict[pd.Timestamp, pd.Series] | None = None,
     latest_shares: pd.Series | None = None,
+    shares_fill=None,
+    free_float_fill=None,
 ) -> pd.DataFrame:
     """Daily capped free-float-weighted return of the membership table's basket.
 
@@ -178,6 +228,7 @@ def rebuild(
     price or return) and, when ``published`` (an index level series) is given, ``pub`` (its daily simple return).
     """
     _check_columns(close, members)
+    members = _complete(members, variant, shares_fill, free_float_fill, latest_shares)
     last = latest_shares if latest_shares is not None else _latest(members)
     C = (
         factors
@@ -204,7 +255,7 @@ def rebuild(
         g = by_date[e]
         p0 = close.loc[tp, g.index]
         p1 = close.loc[t, g.index]
-        sh = g.shares if variant.startswith("A") else last.reindex(g.index)
+        sh = g.shares if str(variant).upper().startswith("A") else last.reindex(g.index)
         w = p0 * sh * g.free_float / 100 * C[e]
         r = p1 / p0 - 1
         okm = w.notna() & r.notna()
@@ -249,6 +300,8 @@ def build_weights(
     variant: str = "B",
     data_start=None,
     latest_shares: pd.Series | None = None,
+    shares_fill=None,
+    free_float_fill=None,
 ) -> dict[pd.Timestamp, pd.Series]:
     """Per effective date, the weight ingredients ``shares x free float / 100 x capping factor`` of each name.
 
@@ -257,6 +310,7 @@ def build_weights(
     are left out of that date. ``variant`` ``"B"`` replaces each name's shares by ``latest_shares`` where it has an
     entry (default: the latest shares in ``members``), ``"A"`` keeps the snapshot's shares.
     """
+    members = _complete(members, variant, shares_fill, free_float_fill, latest_shares)
     last = latest_shares if latest_shares is not None else _latest(members)
     out = {}
     for d in sorted(members.effective_date.unique()):
@@ -271,7 +325,7 @@ def build_weights(
         ]
         if not names:
             continue
-        if variant == "B":
+        if str(variant).upper().startswith("B"):
             sh = {tk: last.get(tk, sh[tk]) for tk in names}
         m = np.array([pco[tk] * sh[tk] * ff[tk] / 100 for tk in names])
         c = cap_factors(m, names, _group_list(groups, names), None)

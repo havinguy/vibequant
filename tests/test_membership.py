@@ -301,3 +301,36 @@ def test_validate_rebuild_hand_values():
     assert v["rmse_bp"] == pytest.approx(np.sqrt(np.mean(e**2)) * 1e4)
     assert v["ann_te_pct"] == pytest.approx(np.std(e, ddof=1) * np.sqrt(252) * 100)
     assert v["corr"] == pytest.approx(np.corrcoef(R.rec[:3], R.pub[:3])[0, 1])
+
+
+def test_missing_shares_raise_with_the_date_and_tickers_and_are_never_filled():
+    from vibequant.membership import MissingSharesError, build_weights
+
+    days, p, mem = prices_and_members()
+    kw = {"data_start": "2024-02-01"}
+    hole = mem.copy()
+    hole.loc[hole.ticker.isin(["S2", "S5"]), "shares"] = np.nan
+    for fn in (capping_factors, build_weights):
+        with pytest.raises(MissingSharesError, match=r"2024-02-01.*S2.*S5"):
+            fn(hole, p, variant="A", **kw)
+    with pytest.raises(MissingSharesError, match="shares"):
+        rebuild(hole, p, days, variant="A", **kw)
+    # an explicit user fill is accepted; the table itself is not modified
+    assert capping_factors(hole, p, variant="A", shares_fill={"S2": 1000.0, "S5": 1000.0}, **kw)
+    assert hole["shares"].isna().sum() == 2
+    # missing free float always raises, in both variants
+    ff = mem.copy()
+    ff.loc[ff.ticker == "S1", "free_float"] = np.nan
+    for v in ("A", "B"):
+        with pytest.raises(MissingSharesError, match="free float"):
+            capping_factors(ff, p, variant=v, **kw)
+    assert capping_factors(ff, p, variant="B", free_float_fill={"S1": 100.0}, **kw)
+    # variant B never borrows a share count from another date either: it needs the complete table or an explicit latest_shares input
+    with pytest.raises(MissingSharesError, match="S2"):
+        capping_factors(hole, p, variant="B", **kw)
+    with pytest.raises(MissingSharesError, match="S2"):
+        capping_factors(hole, p, variant="b", **kw)  # case-insensitive variant
+    latest = pd.Series(1000.0, index=mem.ticker)
+    assert capping_factors(hole, p, variant="B", latest_shares=latest, **kw)
+    with pytest.raises(MissingSharesError, match="S2"):
+        capping_factors(hole, p, variant="B", latest_shares=latest.drop("S2"), **kw)

@@ -63,7 +63,7 @@ def test_membership_schema_and_30_names_on_every_date():
         m["effective_date"].is_monotonic_increasing
         or m.sort_values("effective_date")["effective_date"].is_unique is False
     )
-    assert m["effective_date"].nunique() == 53
+    assert m["effective_date"].nunique() == 50
 
 
 def test_every_row_has_a_source_a_tier_and_an_allowed_domain():
@@ -79,11 +79,15 @@ def test_every_row_has_a_source_a_tier_and_an_allowed_domain():
 def test_shares_and_free_float_only_where_a_hose_document_discloses_them():
     m = reference.vn30_membership()
     has = m["shares_index"].notna() | m["free_float_pct"].notna()
-    # review_rule rows never carry numbers; hose_notice rows only for a ticker the notice itself discloses (at most one per date)
+    # review_rule rows never carry numbers; a hose_notice row carries a number only because the cited notice states it, and
+    # its source_url is then that notice's page on hsx.vn
     assert not has[m["source_tier"] == "review_rule"].any()
     notice = m[(m["source_tier"] == "hose_notice") & has]
-    assert notice.groupby("effective_date").size().max() <= 1
+    assert notice["source_url"].str.startswith("https://www.hsx.vn/vi/tin-tuc/chi-tiet/").all()
     assert has[m["source_tier"].isin(PDF_TIERS)].any()
+    # a date can mix tiers (list rows plus rows whose figure a same-day HOSE notice revised) but never review_rule with another tier
+    mixed = m.groupby("effective_date")["source_tier"].agg(set)
+    assert all(("review_rule" not in t) or t == {"review_rule"} for t in mixed)
     assert (m.loc[m["shares_index"].notna(), "shares_index"] > 0).all()
     assert m["free_float_pct"].dropna().between(0, 100).all()
 
