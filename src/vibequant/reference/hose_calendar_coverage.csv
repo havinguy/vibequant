@@ -1,11 +1,11 @@
 year,covered,notice_ids
-2011,no,
-2012,no,2012-03-12 giỗ Tổ notice only
-2013,no,"387/2013/TB-SGDHCM@2013-04-02 (Giỗ Tổ, 30/4-1/5 only)"
+2011,no,32/2011/TB-SGDHCM@2011-01-14; 30/4-1/5 notice@2011-03-31 (the 2011 schedule 793/SGDHCM-TV of 2010-05-05 and the 02/09/2011 closure were not found)
+2012,yes,annual notice@2011-06-02; 989/2011/TB-SGDHCM@2011-12-12; 04/2012/TB-SGDHCM@2012-01-05; 30/4-1/5 notice@2012-04-10; swap notice@2012-11-30 (adds 2012-12-31)
+2013,yes,561/2012/TB-SGDHCM@2012-06-04 (partly replaced); swap notice@2012-11-30; 387/2013/TB-SGDHCM@2013-04-02; Quoc khanh notice@2013-08-15
 2014,yes,1037/2013/TB-SGDHCM@2013-12-19
-2015,no,
-2016,no,
-2017,no,
+2015,yes,1157/TB-SGDHCM@2014-12-19; 02/09 supplement@2015-02-03
+2016,yes,annual notice@2015-06-03
+2017,yes,notice@2016-12-08 (replaces 625/TB-SGDHCM@2016-05-26)
 2018,yes,665/TB-SGDHCM@2017-05-31; 1108/TB-SGDHCM@2018-08-29 (adds 2018-12-31)
 2019,yes,1108/TB-SGDHCM@2018-08-29
 2020,yes,1339/TB-SGDHCM@2019-11-07

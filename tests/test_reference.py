@@ -20,6 +20,8 @@ BAND_COLS = [
     "end",
     "band_pct",
     "applies_to",
+    "last_confirmed",
+    "last_confirmed_doc",
     "source_url",
     "source_doc",
     "source_date",
@@ -93,7 +95,7 @@ def test_hose_calendar_builds_for_covered_years():
 
 def test_hose_calendar_refuses_a_range_with_an_uncovered_year():
     with pytest.raises(ValueError, match="from_observed_dates"):
-        TradingCalendar.hose("2015-03-01", "2015-03-31")
+        TradingCalendar.hose("2022-03-01", "2022-03-31")
     with pytest.raises(ValueError, match="2021"):
         TradingCalendar.hose("2020-12-01", "2021-01-31")  # 2020 covered, 2021 is not
     with pytest.raises(ValueError):
@@ -109,6 +111,15 @@ def test_price_band_table_schema_sources_and_eras():
     assert b["start"].notna().all()
     assert (b["end"].isna() | (b["end"] >= b["start"])).all()
     _check_sources(b)
+    # every row says which document last confirmed it is still in force, and when
+    lc = pd.to_datetime(b["last_confirmed"])
+    assert lc.notna().all() and (lc >= b["start"]).all()
+    assert (lc <= pd.to_datetime(b["retrieved"])).all()
+    assert (b["end"].isna() | (b["end"] >= lc)).all(), "a row that ended cannot be confirmed after its end"
+    assert (
+        b["last_confirmed_doc"].notna().all()
+        and (b["last_confirmed_doc"].astype(str).str.strip() != "").all()
+    )
     # no overlapping eras per exchange and applies_to (BandTable raises on overlap)
     for ap in set(b["applies_to"]):
         BandTable.shipped(ap)
@@ -120,6 +131,10 @@ def test_band_table_loads_and_looks_up():
     assert float(t.lookup("HNX", "2020-05-05")[0]) == pytest.approx(0.10)
     with pytest.raises(KeyError):
         t.lookup("HOSE", "2012-12-31")  # before the first documented era: no guessed band
+    assert float(t.lookup("UPCOM", "2020-05-05")[0]) == pytest.approx(0.15)
+    with pytest.raises(KeyError):
+        t.lookup("UPCOM", "2015-06-30")  # the earlier UPCOM era has no shipped row
     assert float(BandTable.shipped("first_day").lookup("HOSE", "2020-05-05")[0]) == pytest.approx(0.20)
+    assert float(BandTable.shipped("resumption").lookup("HOSE", "2020-05-05")[0]) == pytest.approx(0.20)
     with pytest.raises(ValueError):
         BandTable.shipped("no-such-regime")

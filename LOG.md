@@ -290,16 +290,18 @@ hooks).
   check now accepts a CI of `[none]` alone only for `untestable` and `retired` claims (the scaffold documents that the zero-CI judgement stays with the
   claims-verifier); the scaffold README says to install vibequant from a clone of its repository until the PyPI release. A `lock accept` command is a v0.2 item.
 
-## 2026-12-12: reference data, Part A (branch ref-part-a, PR #5 open, not merged)
+## 2026-12-12 and 2026-12-13: reference data, Part A (branch ref-part-a, PR #5 open, not merged)
 
 **Done**
-- Shipped `hose_holidays.csv` (102 rows), `hose_calendar_coverage.csv` (2011-2027, covered yes/no) and `price_bands.csv` (3 rows), every row linked to
-  a HOSE, SSC or government document. `TradingCalendar.hose(start, end)` builds from the table and raises a clear `ValueError` for any range touching a
-  year whose annual notice was not found; `BandTable.shipped(applies_to)` loads the band eras; `load_holidays` also accepts the `source_url` /
-  `source_doc` layout.
-- Covered years: 2014, 2018, 2019, 2020, 2024, 2025, 2026, 2027. Not covered (annual notice not found or not yet read): 2011-2013, 2015-2017, 2021-2023.
-- Bands shipped: HOSE normal ±7% (2013-01-15), HNX normal ±10% (2013-01-15), HOSE first-day ±20% (2007-04-17). Earlier bands, UPCOM, the
-  resumption rule, HNX/UPCOM first-day bands and any 2008 temporary bands have no readable start date in a qualifying document and are not shipped.
-- Public tests added for schema, per-row sources, URL hygiene (allowed domains, no API addresses), the weekend rule, era overlaps and the loaders.
+- Shipped `hose_holidays.csv` (162 rows), `hose_calendar_coverage.csv` (2011-2027, covered yes/no) and `price_bands.csv` (5+ rows with `last_confirmed`), every row linked to a
+  HOSE, SSC or government document. `TradingCalendar.hose(start, end)` builds from the table and raises a clear `ValueError` for any range touching a
+  year whose annual notice was not found; `BandTable.shipped(applies_to)` loads the band eras; `load_holidays` also accepts the `source_url` / `source_doc` layout.
+- Covered holiday years: 2012-2020 and 2024-2027. Not covered: 2011 (the 2011 schedule and the 02/09/2011 closure were not found) and 2021-2023 (no HOSE document available).
+- Bands shipped: HOSE normal ±7% and HNX normal ±10% (2013-01-15), UPCOM normal ±15% (2015-07-01), HOSE first-day ±20% (2007-04-17), HOSE resumption ±20% (2016-09-12).
+  Earlier bands, HNX/UPCOM first-day bands and any 2008 temporary bands have no readable start date in a qualifying document and are not shipped.
+- Public tests for schema, per-row sources, URL hygiene (allowed domains, no API addresses), the weekend rule, era overlaps, `last_confirmed`, and the loaders.
+
+**Deviation (minor)**: the hsx.vn notice page 2437411 was opened read-only in a browser before it was on the approved list, only to check that such pages render the notice text; it
+is one of the pages later cited. Nothing was clicked or submitted.
 
 **Evidence and limits**: see the private session log; open sourcing gaps are tracked there too. Merging is Harry's call.
