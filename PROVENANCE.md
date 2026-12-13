@@ -88,11 +88,10 @@ comes from a vendor or a news site; vendor bar dates were used only as a private
 
 | table | documents | note |
 |---|---|---|
-| holidays 2011-2020 (2011 partial), 2024-2027 | HOSE annual and update notices: PDFs on `staticfile.hsx.vn`, or the notice page on `hsx.vn` where the text is on the page | covered years are listed in `hose_calendar_coverage.csv`; 2011 and 2021-2023 are gaps |
-| price bands, HOSE normal ±7% from 2013-01-15 | HOSE Decision 01/2013/QĐ-SGDHCM (10/01/2013) | restated by HOSE Decisions 342/QĐ-SGDHCM (2016), 67/QĐ-SGDHCM (2018) and the HOSE rule guide of 2026 (last_confirmed) |
+| holidays 2011-2020 (2011 all four closures but not an annual notice), 2024-2027 | HOSE annual and update notices: PDFs on `staticfile.hsx.vn`, or the notice page on `hsx.vn` where the text is on the page | covered years are listed in `hose_calendar_coverage.csv`; 2011 and 2021-2023 are gaps |
+| price bands, HOSE normal ±7% from 2013-01-15 | HOSE Decision 01/2013/QĐ-SGDHCM (10/01/2013) | restated by HOSE Decisions 342/QĐ-SGDHCM (2016), 67/QĐ-SGDHCM (2018); last_confirmed: SSC Q&A page of 23/12/2021 |
 | price bands, HNX normal ±10% from 2013-01-15 | SSC letter 04/UBCK-PTTT (09/01/2013) | last_confirmed: SSC Q&A page of 23/12/2021 |
-| price bands, UPCOM normal ±15% from 2015-07-01 | SSC portal item of 08/07/2015 (HNX monthly report) | the HNX decision itself was not read |
-| price bands, HOSE first day ±20% from 2007-04-17 | HOSE Decision 25/QĐ-TTGDHCM (17/04/2007), hosted by SSC | restated in the 2012, 2016, 2018, 2021 rule texts and the 2026 guide; 2014, 2022, 2025 texts not reviewed |
-| price bands, HOSE resumption ±20% from 2016-09-12 | HOSE Decision 341/QĐ-SGDHCM (22/08/2016) | first text read that contains the rule |
+| price bands, HOSE first day: minimum ±20% 2016-09-12 to 2021-07-04, exact ±20% from 2021-07-05 | HOSE Decisions 341/QĐ-SGDHCM (2016), 66/QĐ-SGDHCM (2018), 352/QĐ-SGDHCM (2021) | 2007-2016 texts not shipped (see README) |
+| price bands, HOSE resumption ±20% from 2016-09-12 | HOSE Decision 341/QĐ-SGDHCM (22/08/2016), restated in Decisions 66 and 352 | |
 
 `vibequant.reference` (loaders), `TradingCalendar.hose` and `BandTable.shipped` are new code.

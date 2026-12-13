@@ -28,30 +28,26 @@ found for other years are listed but do not make the year covered. `TradingCalen
 any range that touches an uncovered year and points to `from_observed_dates` or `from_holidays` with your own table.
 
 ## `price_bands.csv`
-`exchange, start, end, band_pct, applies_to, last_confirmed, last_confirmed_doc, source_url, source_doc, source_date, retrieved`
+`exchange, start, end, band_pct, band_kind, applies_to, last_confirmed, last_confirmed_doc, source_url, source_doc, source_date, retrieved`
 
 - `applies_to`: `normal`, `first_day`, `resumption`, `other`. Eras never overlap for one exchange and `applies_to`
   (`BandTable.shipped(applies_to)` enforces this).
-- `start` is the effective date read from a document. For `HOSE normal`, `HNX normal` and `UPCOM normal` it is the date the
-  band was changed (a document says "from X to Y, applying from D"). For `first_day` and `resumption` it is the effective date
-  of the **earliest text read** that contains the rule; an earlier text that was not read could have set it sooner, so a lookup
-  before `start` raises `KeyError` instead of guessing.
-- An empty `end` means no later change was found. `last_confirmed` and `last_confirmed_doc` give the date and name of the
-  latest document read that shows the row still in force; the table says nothing about dates after it.
-- **First-day +/-20% (HOSE)**: intermediate rule texts reviewed: 2007 Decision 25/QĐ-TTGDHCM (+/-20% of the expected price),
-  2012 Quy chế 02/2012/QĐ-SGDHCM, 2016 Decision 341/QĐ-SGDHCM, 2018 Decision 66/QĐ-SGDHCM (each: "at least +/-20%"), 2021
-  Decision 352/QĐ-SGDHCM (+/-20%), and the HOSE rule guide (file T2.2026, PDF created 2026-04-15). **Not reviewed**: Decisions 124/QĐ-SGDHCM (09/10/2007) and
-  40/QĐ-SGDHCM (24/11/2008), which the 2012 Quy chế says it replaces (Decision 25 therefore appears to have been replaced in
-  2007), the 2014 Decision 314/QĐ-SGDHCM, the companion band decisions 342/QĐ (2016) and 67/QĐ (2018) for the first-day rule, and the
-  2022 and 2025 rule texts (the 2025 text is cited by the 2026 guide). The rule is assumed unchanged between 2007-04-17 and
-  `last_confirmed`; the 2012-2018 texts word it as a minimum ("tối thiểu"), the others as a flat +/-20%.
-- **Resumption (HOSE)**: +/-20% on the first day after a suspension of more than 25 trading days (the 2026 guide words it "25 or more");
-  first seen in the 2016 text.
-  The 2012 text had a different rule (no band after more than 90 days) and the 2014 text was not read.
-- UPCOM +/-15% from 2015-07-01 is lower confidence: it rests on one sentence of an SSC portal item (an HNX monthly report dated
-  08/07/2015) that reports the HNX decision; the year is inferred from the item date and the decision itself was not read.
-- A few 2012 rows are typed `compensatory` from the annual 2012 schedule ("nghỉ bù theo Luật Lao động"); the later single-event
-  notices for the same dates say only "theo quy định" and agree on the date.
-- Only bands with a read start date are shipped. Missing eras (HOSE +/-5% before 2013, HNX +/-7% before 2013, UPCOM +/-10%,
-  HNX +/-30% and UPCOM +/-40% first-day, any 2008 temporary bands) are gaps.
+- `band_kind`: `exact` (the band that applied) or `minimum` (the rule text fixed only a floor, "at least +/-20%", and the exchange could
+  set a wider band). A lookup that lands on a `minimum` row raises `MinimumBandError` (it is also what `limit_hit(..., bands=...)` does):
+  the floor is never used silently; supply the actual band yourself, for example `limit_hit(..., band=...)`.
+- `start` and `end` are effective dates read from the texts: for `normal` rows, the date a document says the band changed; for the
+  other rows, the effective date of each rule text that was read. Decision 894/QĐ-SGDHCM (30/12/2020, which amends the 2018 band decision 67/QĐ-SGDHCM) was not read; it does not touch the first-day rule in the Quy chế. Where the date a text started or stopped applying was not read from a
+  document, no row is shipped (a lookup raises `KeyError` rather than guessing).
+- An empty `end` means no later change was found. `last_confirmed` is the latest date **stated in the text of a document read** that shows the row
+  in force, and `last_confirmed_doc` names it (and any later, undated confirmation). For a row that has an `end`, it is the date of the
+  text that replaced it, which shows the row was in force until then. The table says nothing about dates after `last_confirmed`.
+- **HOSE first-day band**: shipped eras, each from a text read: 2016-09-12 to 2018-03-01 (Decision 341/QĐ-SGDHCM: "at least ±20%", `minimum`),
+  2018-03-02 to 2021-07-04 (Decision 66/QĐ-SGDHCM: "at least ±20%", `minimum`), and from 2021-07-05 (Decision 352/QĐ-SGDHCM: ±20%, `exact`).
+  **Not shipped**: 2007-04-17 onward (Decision 25/QĐ-TTGDHCM: exact ±20% of the expected price, replaced by Decision 124/QĐ-SGDHCM of 09/10/2007, not
+  read), the period of Decisions 124/2007 and 40/2008 (not read), the period from 2012-03-05 (Quy chế 02/2012/QĐ-SGDHCM, "at least ±20%") to the
+  2016 text (the 2014 Decision 314/QĐ-SGDHCM was not found, so when the 2012 text stopped applying is unknown).
+- **HOSE resumption band** (first day after a suspension of more than 25 days): ±20% from 2016-09-12. Article 12 of Decisions 341, 66 and 352 each state a flat
+  ±20%, so one `exact` row covers them; the 2026 HOSE guide words the threshold "25 or more". The 2012 text had a different rule (no band after more than 90 days).
+- Not shipped (no read start date, or no decision read): HOSE ±5% before 2013-01-15, HNX ±7% before 2013-01-15, all UPCOM bands (the HNX decision was not
+  found), HNX and UPCOM first-day bands, HOSE ex-rights-day ±20%, any 2008 temporary bands.
 - No tick sizes (v0.2).

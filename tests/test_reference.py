@@ -10,7 +10,7 @@ import pytest
 
 from vibequant import reference
 from vibequant.calendar import TradingCalendar, load_holidays
-from vibequant.limits import BandTable
+from vibequant.limits import BandTable, MinimumBandError, limit_hit
 
 REF = Path(reference.__file__).parent
 HOLIDAY_COLS = ["date", "type", "name", "source_url", "source_doc", "source_date", "retrieved"]
@@ -19,6 +19,7 @@ BAND_COLS = [
     "start",
     "end",
     "band_pct",
+    "band_kind",
     "applies_to",
     "last_confirmed",
     "last_confirmed_doc",
@@ -113,9 +114,9 @@ def test_price_band_table_schema_sources_and_eras():
     _check_sources(b)
     # every row says which document last confirmed it is still in force, and when
     lc = pd.to_datetime(b["last_confirmed"])
-    assert lc.notna().all() and (lc >= b["start"]).all()
+    assert lc.notna().all() and (lc >= pd.to_datetime(b["source_date"])).all()
     assert (lc <= pd.to_datetime(b["retrieved"])).all()
-    assert (b["end"].isna() | (b["end"] >= lc)).all(), "a row that ended cannot be confirmed after its end"
+    assert set(b["band_kind"]) <= {"exact", "minimum"}
     assert (
         b["last_confirmed_doc"].notna().all()
         and (b["last_confirmed_doc"].astype(str).str.strip() != "").all()
@@ -131,10 +132,35 @@ def test_band_table_loads_and_looks_up():
     assert float(t.lookup("HNX", "2020-05-05")[0]) == pytest.approx(0.10)
     with pytest.raises(KeyError):
         t.lookup("HOSE", "2012-12-31")  # before the first documented era: no guessed band
-    assert float(t.lookup("UPCOM", "2020-05-05")[0]) == pytest.approx(0.15)
+    fd = BandTable.shipped("first_day")
+    assert float(fd.lookup("HOSE", "2021-07-05")[0]) == pytest.approx(0.20)  # exact era
     with pytest.raises(KeyError):
-        t.lookup("UPCOM", "2015-06-30")  # the earlier UPCOM era has no shipped row
-    assert float(BandTable.shipped("first_day").lookup("HOSE", "2020-05-05")[0]) == pytest.approx(0.20)
+        fd.lookup("HOSE", "2016-09-11")  # before the first read text: no guessed band
     assert float(BandTable.shipped("resumption").lookup("HOSE", "2020-05-05")[0]) == pytest.approx(0.20)
     with pytest.raises(ValueError):
         BandTable.shipped("no-such-regime")
+
+
+def test_minimum_kind_band_is_not_used_silently():
+    fd = BandTable.shipped("first_day")
+    for day in ("2016-09-12", "2020-05-05", "2021-07-04"):
+        with pytest.raises(MinimumBandError, match="only a minimum"):
+            fd.lookup("HOSE", day)
+    # the same error comes out of limit_hit, and the user-supplied band path still works
+    with pytest.raises(MinimumBandError, match="actual band yourself"):
+        limit_hit(10.0, 12.0, "HOSE", "2020-05-05", bands=fd)
+    assert bool(limit_hit(10.0, 12.0, band=0.15, kind="simple"))
+    # an exact era on either side is unaffected
+    assert float(fd.lookup("HOSE", "2021-07-05")[0]) == pytest.approx(0.20)
+
+
+def test_band_table_band_kind_validation_and_default():
+    rows = pd.DataFrame(
+        {"exchange": ["X"], "start": ["2020-01-01"], "end": [None], "band": [0.1], "source": ["toy"]}
+    )
+    assert BandTable(rows).table["band_kind"].tolist() == ["exact"]  # default
+    with pytest.raises(ValueError, match="band_kind"):
+        BandTable(rows.assign(band_kind="floor"))
+    mn = BandTable(rows.assign(band_kind="minimum"))
+    with pytest.raises(MinimumBandError):
+        mn.lookup("X", "2021-01-01")
