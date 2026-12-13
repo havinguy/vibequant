@@ -87,7 +87,9 @@ def cap_factors(m, tickers, groups, sectors=None, iters=5000, tol=1e-12, use_sec
     the limit, renormalise, repeat. Then, inside a capped group, a member still above 10% is cut to 10% and the excess is
     reallocated pro rata to the group's other members (group total unchanged).
     The 40% same-sector cap is OFF by default: published VN30 factors do not apply it (banks are 100% in 2023-25 while
-    their combined weight is >40%). use_sector=True reproduces the spec's literal s7.5 for comparison.
+    their combined weight is >40%). use_sector=True reproduces the spec's literal s7.5 for comparison and needs ``sectors`` (user-supplied
+    sector labels). HOSE-Index v4.0 (Decision 747/QĐ-SGDHCM, in force from March 2025; HOSE's summary, hsx.vn notice 1743452) adds a 40%
+    same-sector limit for VN30 (§7.4); v3.1 had none. Switching it on by date (era-aware) is a v0.2 item; the full v4.0 text was not read.
 
     ``groups`` is a list aligned with ``m``: the related-group label of each ticker, or "" for none (user supplied)."""
     m = np.asarray(m, float)

@@ -75,3 +75,5 @@ file-name date, or for a notice its posting date. `vn30_changes.csv`: `effective
 every add and drop, each citing the HOSE review-result notice (the page on `hsx.vn`) that announced it. Applying the change table to the first snapshot with
 `vibequant.membership.apply_changes` reproduces the membership on every shipped date (tested). `vibequant.membership.rebuild` and `capping_factors` raise
 `MissingSharesError` for a date where a member has no share count or free float (for example a `review_rule` date) unless you pass an explicit fill; they never carry or borrow a value silently (variant "B" needs the complete table or an explicit `latest_shares`). The diff against the earlier study table is in `docs/vn30_table_diff.md`.
+
+**Capping note.** `vibequant.membership.cap_factors` applies the 10% single-stock and 15% related-group caps. HOSE-Index v4.0 (from March 2025) adds a 40% same-sector cap for VN30 (HOSE's summary of §7.4; the full text was not read). The sector cap is off by default (`use_sector=False`); turn it on with `use_sector=True` and your own sector labels. Switching it on by date is a v0.2 item.

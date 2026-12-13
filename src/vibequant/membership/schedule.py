@@ -6,6 +6,8 @@ the rule comes from; the citation of the HOSE rule text is a task of the referen
 
 from __future__ import annotations
 
+import math
+
 import pandas as pd
 
 from vibequant.calendar import nth_weekday
@@ -112,13 +114,22 @@ def cap_date(d, data_start=None):
 
 
 # from overnight-effect@2d6d993 src/pit_build_membership.py (ff_round)
-def ff_round(x):
-    """Round a free-float percentage: below 15 to the nearest integer, otherwise to the nearest 5.
+def ff_round(x, mode="up"):
+    """Round a free-float percentage the way HOSE rounds it for the index calculation.
 
-    Rule as implemented in overnight-effect src/pit_build_membership.py. HOSE citation (found by the sourcing track): HOSE-Index ground
-    rules v2.3 §3.3.5 "Làm tròn tỷ lệ free-float khi tính toán chỉ số" (Decision 529/QĐ-SGDHCM of 20/12/2018), amended by HOSE's notice
-    of 26/03/2019 (hsx.vn notice 1115335): free float <= 15% rounds *up* in 1% steps, above 15% rounds *up* in 5% steps. **This function
-    rounds to the nearest value, not up**: it does not match that text; kept unchanged because the reproduction gate depends on it
-    (see docs/hose_index_rule_citations.md).
+    ``mode="up"`` (default) is HOSE's rule: HOSE-Index ground rules v2.3 §3.3.5 "Làm tròn tỷ lệ free-float khi tính toán chỉ số"
+    (Decision 529/QĐ-SGDHCM of 20/12/2018), amended by HOSE's notice of 26/03/2019 (hsx.vn notice 1115335): a free float
+    <= 15% is rounded *up* in 1% steps, above 15% *up* in 5% steps (13.55 -> 14, 17.4 -> 20).
+
+    ``mode="nearest"`` reproduces overnight-effect (src/pit_build_membership.py): below 15 to the nearest integer, otherwise to the
+    nearest 5, with Python's ``round`` (ties to even). That is **not** HOSE's rule; use it only to reproduce that study's table.
+
+    Scope note: HOSE's amendment of 26/03/2019 applies from the April 2019 period; ``mode="up"`` is applied to every period
+    (the earlier v2.3 table is not modelled).
     """
-    return float(round(x)) if x < 15 else float(5 * round(x / 5))
+    if mode == "nearest":
+        return float(round(x)) if x < 15 else float(5 * round(x / 5))
+    if mode != "up":
+        raise ValueError("mode must be 'up' (HOSE's rule) or 'nearest' (overnight-effect's)")
+    x = round(float(x), 9)  # a float such as 55.0000000001 must not jump a whole step
+    return float(math.ceil(x)) if x <= 15 else float(5 * math.ceil(x / 5))

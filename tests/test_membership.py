@@ -175,11 +175,35 @@ def test_cap_date_rule_and_data_start_floor():
     )  # floored at the first date with prices
     for f in (cutoff, cap_date, eff_of_snapshot):  # no HOSE text found for these rules
         assert "citation pending" in f.__doc__
-    assert "529/QĐ-SGDHCM" in ff_round.__doc__ and "rounds to the nearest" in ff_round.__doc__
+    assert "529/QĐ-SGDHCM" in ff_round.__doc__ and 'mode="nearest"' in ff_round.__doc__
 
 
 def test_ff_round():
-    assert [ff_round(x) for x in (14.4, 14.6, 15, 17.4, 17.6)] == [14.0, 15.0, 15.0, 15.0, 20.0]
+    # nearest: overnight-effect's rule
+    assert [ff_round(x, mode="nearest") for x in (14.4, 14.6, 15, 17.4, 17.6)] == [
+        14.0,
+        15.0,
+        15.0,
+        15.0,
+        20.0,
+    ]
+    # up (default): HOSE v2.3 section 3.3.5 as amended 2019: <= 15% up in 1% steps, above 15% up in 5% steps
+    assert [ff_round(x) for x in (13.55, 14.0, 14.01, 15, 15.01, 17.4, 20, 20.01, 99.9, 4.2)] == [
+        14.0,
+        14.0,
+        15.0,
+        15.0,
+        20.0,
+        20.0,
+        20.0,
+        25.0,
+        100.0,
+        5.0,
+    ]
+    assert ff_round(55.0000000001) == 55.0  # float noise does not jump a step
+    assert ff_round(13.55) == ff_round(13.55, mode="up")
+    with pytest.raises(ValueError, match="mode"):
+        ff_round(10, mode="down")
 
 
 # ---- capping -------------------------------------------------------------------------------------
