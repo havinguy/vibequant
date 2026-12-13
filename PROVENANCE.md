@@ -79,3 +79,19 @@ helpers `membership.tables._snap`, `membership.capping._latest` / `_group_list` 
 `scaffold.init_study`, `scaffold.ScaffoldError`, `scaffold.FILES`, `scaffold.CheckResult`, `scaffold.STATUSES`, the `vibequant` command line
 (`vibequant.cli`), the templates not listed above (`README.md`, `CLAIMS_REGISTER.md`, `QUESTIONS.md`, `PARKED.md`, `results/LOG.md`,
 `data/snapshots/README.md`, `.gitignore`), and the tests.
+
+## Reference data (Part A of the reference-data track), no source code behind it
+
+`src/vibequant/reference/hose_holidays.csv`, `hose_calendar_coverage.csv` and `price_bands.csv` are tables built by hand from public documents,
+one row per fact, each row carrying `source_url`, `source_doc`, `source_date` and `retrieved` (see `src/vibequant/reference/README.md`). Nothing
+comes from a vendor or a news site; vendor bar dates were used only as a private cross-check outside this repository and are not a source.
+
+| table | documents | note |
+|---|---|---|
+| holidays 2011-2020 (2011 all four closures but not an annual notice), 2024-2027 | HOSE annual and update notices: PDFs on `staticfile.hsx.vn`, or the notice page on `hsx.vn` where the text is on the page | covered years are listed in `hose_calendar_coverage.csv`; 2011 and 2021-2023 are gaps |
+| price bands, HOSE normal ±7% from 2013-01-15 | HOSE Decision 01/2013/QĐ-SGDHCM (10/01/2013) | restated by HOSE Decisions 342/QĐ-SGDHCM (2016), 67/QĐ-SGDHCM (2018); last_confirmed: SSC Q&A page of 23/12/2021 |
+| price bands, HNX normal ±10% from 2013-01-15 | SSC letter 04/UBCK-PTTT (09/01/2013) | last_confirmed: SSC Q&A page of 23/12/2021 |
+| price bands, HOSE first day: minimum ±20% 2016-09-12 to 2021-07-04, exact ±20% from 2021-07-05 | HOSE Decisions 341/QĐ-SGDHCM (2016), 66/QĐ-SGDHCM (2018), 352/QĐ-SGDHCM (2021) | 2007-2016 texts not shipped (see README) |
+| price bands, HOSE resumption ±20% from 2016-09-12 | HOSE Decision 341/QĐ-SGDHCM (22/08/2016), restated in Decisions 66 and 352 | |
+
+`vibequant.reference` (loaders), `TradingCalendar.hose` and `BandTable.shipped` are new code.

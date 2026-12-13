@@ -41,18 +41,25 @@ def nth_weekday(year: int, month: int, weekday: int, n: int) -> dt.date:
 def load_holidays(table: pd.DataFrame | str | Path) -> pd.DatetimeIndex:
     """Validate a holiday table and return its dates.
 
-    The table needs a ``date`` column and a ``source`` column. A row with no source is rejected, not
+    The table needs a ``date`` column and either a ``source`` column or both ``source_url`` and
+    ``source_doc`` (the layout of the shipped HOSE table). A row with no source is rejected, not
     skipped: a holiday without a traceable public document is not a fact this library will carry.
     """
     df = pd.read_csv(table) if isinstance(table, (str, Path)) else table
-    missing = {"date", "source"} - set(df.columns)
-    if missing:
-        raise ValueError(f"holiday table is missing column(s): {sorted(missing)}")
+    if "date" not in df.columns:
+        raise ValueError("holiday table is missing column(s): ['date']")
+    if {"source_url", "source_doc"} <= set(df.columns) and "source" not in df.columns:
+        source_cols = ["source_url", "source_doc"]
+    elif "source" in df.columns:
+        source_cols = ["source"]
+    else:
+        raise ValueError("holiday table is missing column(s): ['source'] (or source_url and source_doc)")
     if df["date"].isna().any():
         raise ValueError("holiday table has rows with an empty date")
-    src = df["source"]
-    if src.isna().any() or (src.astype(str).str.strip() == "").any():
-        raise ValueError("every holiday row needs a non-empty source (the public document it comes from)")
+    for c in source_cols:
+        src = df[c]
+        if src.isna().any() or (src.astype(str).str.strip() == "").any():
+            raise ValueError("every holiday row needs a non-empty source (the public document it comes from)")
     dates = pd.DatetimeIndex(pd.to_datetime(df["date"])).normalize()
     if dates.has_duplicates:
         raise ValueError("holiday table has duplicate dates")
@@ -96,6 +103,33 @@ class TradingCalendar:
         days = pd.date_range(_ts(start), _ts(end), freq="D")
         days = days[~days.weekday.isin(weekend)]
         return cls(days[~days.isin(hol)])
+
+    @classmethod
+    def hose(cls, start, end) -> TradingCalendar:
+        """HOSE trading days from ``start`` to ``end`` (inclusive), from the shipped holiday table.
+
+        Weekdays minus the closures in ``vibequant.reference.holidays()``. Coverage is per year: a
+        year is covered only when its annual HOSE holiday notice was found (see
+        ``vibequant.reference.coverage()``). A range that touches an uncovered year raises
+        ``ValueError`` instead of guessing; use ``from_observed_dates`` or ``from_holidays`` with a table
+        you supply for those years.
+        """
+        from vibequant import reference
+
+        s, e = _ts(start), _ts(end)
+        if e < s:
+            raise ValueError("end is before start")
+        cov = reference.coverage()
+        covered = {int(y) for y, c in zip(cov["year"], cov["covered"]) if c == "yes"}
+        wanted = set(range(s.year, e.year + 1))
+        missing = sorted(wanted - covered)
+        if missing:
+            raise ValueError(
+                f"the shipped HOSE holiday table does not cover year(s) {missing} (covered: "
+                f"{sorted(covered)}); use TradingCalendar.from_observed_dates(...) or "
+                "TradingCalendar.from_holidays(your_table, start, end) for those years"
+            )
+        return cls.from_holidays(reference.holidays(), s, e)
 
     # ------------------------------------------------------------------ basics
     @property

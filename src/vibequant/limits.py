@@ -31,7 +31,7 @@ import pandas as pd
 # rewritten from the logic (thresholds and comparisons) in overnight-effect@2d6d993 src/level_b.py,
 # src/open_filter_audit.py, src/option_c_t2_equity.py and vn30-index-effect@f43f3fc src/build_band_screen.py,
 # src/h5_overlay.py; no text was copied and no constant table is carried over.
-__all__ = ["BandTable", "limit_hit", "limit_hit_return", "move"]
+__all__ = ["BandTable", "MinimumBandError", "limit_hit", "limit_hit_return", "move"]
 
 Kind = Literal["log", "simple"]
 Side = Literal["both", "up", "down"]
@@ -82,6 +82,10 @@ def limit_hit_return(
     return (x >= thr) if inclusive else (x > thr)
 
 
+class MinimumBandError(ValueError):
+    """A lookup landed on a band the rule text gives only as a minimum (a floor), not as the band itself."""
+
+
 class BandTable:
     """Daily price-limit bands by exchange and date range.
 
@@ -89,6 +93,12 @@ class BandTable:
     ``source`` (the public document the row comes from). ``start`` and ``end`` are both inclusive;
     an empty ``end`` means "still in force". Rows with an empty ``start``, an empty ``source`` or an
     overlapping range for the same exchange are rejected.
+
+    An optional ``band_kind`` column says what ``band`` means: ``"exact"`` (the default, the band that
+    applied) or ``"minimum"`` (the rule text only fixed a floor, for example "at least +/-20%" on a first
+    trading day, and the exchange could set a wider band). ``lookup`` raises ``MinimumBandError`` for a
+    date that falls in a ``"minimum"`` row instead of returning the floor as if it were the band: supply the
+    actual band yourself (``limit_hit(..., band=...)``).
     """
 
     COLUMNS = ("exchange", "start", "end", "band", "source")
@@ -97,7 +107,11 @@ class BandTable:
         missing = [c for c in self.COLUMNS if c not in rows.columns]
         if missing:
             raise ValueError(f"band table is missing column(s): {missing}")
-        t = rows[list(self.COLUMNS)].copy()
+        t = rows[[*self.COLUMNS, *(["band_kind"] if "band_kind" in rows.columns else [])]].copy()
+        if "band_kind" not in t.columns:
+            t["band_kind"] = "exact"
+        if not t["band_kind"].isin(["exact", "minimum"]).all():
+            raise ValueError("band_kind must be 'exact' or 'minimum' on every row")
         t["start"] = pd.to_datetime(t["start"])
         t["end"] = pd.to_datetime(t["end"])
         if t["start"].isna().any():
@@ -115,6 +129,32 @@ class BandTable:
             if (g["start"].iloc[1:].to_numpy() <= ends.iloc[:-1].to_numpy()).any():
                 raise ValueError(f"band table has overlapping ranges for exchange {ex!r}")
         self._t = t.sort_values(["exchange", "start"]).reset_index(drop=True)
+
+    @classmethod
+    def shipped(cls, applies_to: str = "normal") -> BandTable:
+        """The shipped band eras (``vibequant.reference.bands()``) for one ``applies_to`` value.
+
+        Rows with other ``applies_to`` values (``first_day``, ``resumption``, ``other``) are separate
+        regimes; pick one at a time. Only eras with a cited public document are shipped, so a date
+        before the first shipped era raises ``KeyError`` on lookup.
+        """
+        from vibequant import reference
+
+        b = reference.bands()
+        b = b[b["applies_to"] == applies_to]
+        if b.empty:
+            raise ValueError(f"no shipped band rows with applies_to={applies_to!r}")
+        rows = pd.DataFrame(
+            {
+                "exchange": b["exchange"],
+                "start": b["start"],
+                "end": b["end"],
+                "band": b["band_pct"] / 100.0,
+                "source": b["source_url"],
+                "band_kind": b["band_kind"],
+            }
+        )
+        return cls(rows.reset_index(drop=True))
 
     @property
     def table(self) -> pd.DataFrame:
@@ -134,7 +174,17 @@ class BandTable:
             sel = ex == e
             for row in g.itertuples():
                 inside = (d >= row.start) & ((d <= row.end) if pd.notna(row.end) else True)
-                out[sel & np.asarray(inside)] = row.band
+                hit = sel & np.asarray(inside)
+                if row.band_kind == "minimum" and hit.any():
+                    first = d[hit][0].date()
+                    raise MinimumBandError(
+                        f"the {e} band for {first} (and any other date in {row.start.date()}..."
+                        f"{row.end.date() if pd.notna(row.end) else 'open'}) was only a minimum of "
+                        f"+/-{row.band:.0%}: the rule text did not fix the actual band, which could be wider. "
+                        "Supply the actual band yourself (for example limit_hit(..., band=...)); "
+                        "it is not silently taken as the minimum."
+                    )
+                out[hit] = row.band
         if on_missing == "raise" and np.isnan(out).any():
             bad = sorted({(str(e), str(x.date())) for e, x, v in zip(ex, d, out) if np.isnan(v)})[:3]
             raise KeyError(f"no band covers {len(bad)}+ date(s), e.g. {bad}")

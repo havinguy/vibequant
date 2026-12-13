@@ -289,3 +289,20 @@ hooks).
 - P4 review follow-ups: a CI job "Latest deps" (Python 3.13, fresh venv, no lockfile, pip resolves the newest allowed versions, full public suite); the claims
   check now accepts a CI of `[none]` alone only for `untestable` and `retired` claims (the scaffold documents that the zero-CI judgement stays with the
   claims-verifier); the scaffold README says to install vibequant from a clone of its repository until the PyPI release. A `lock accept` command is a v0.2 item.
+
+## 2026-12-12: reference data, Part A (branch ref-part-a, PR #5 open, not merged)
+
+**Done**
+- Shipped `hose_holidays.csv` (163 rows), `hose_calendar_coverage.csv` (2011-2027, covered yes/no) and `price_bands.csv` (6 rows with `band_kind` and `last_confirmed`), every row linked to a
+  HOSE, SSC or government document. `TradingCalendar.hose(start, end)` raises a clear `ValueError` for any range touching a year whose annual notice was not found;
+  `BandTable.shipped(applies_to)` loads the band eras and raises `MinimumBandError` for dates whose rule text gave only a minimum band; `load_holidays` also accepts
+  the `source_url` / `source_doc` layout.
+- Covered holiday years: 2012-2020 and 2024-2027. Not covered: 2011 (all four closures are sourced, but the annual schedule was not found) and 2021-2023 (no HOSE document available).
+- Bands shipped: HOSE normal ±7% and HNX normal ±10% (2013-01-15), HOSE first day as three eras matching the texts (minimum ±20% 2016-09-12 to 2021-07-04, exact ±20% from 2021-07-05),
+  HOSE resumption ±20% (2016-09-12). Earlier bands, all UPCOM bands (the HNX decision was not found), HNX/UPCOM first-day bands and any 2008 temporary bands are not shipped.
+- Public tests for schema, per-row sources, URL hygiene (allowed domains, no API addresses), the weekend rule, era overlaps, `last_confirmed`, `band_kind`, the loaders and the minimum-band error.
+
+**Deviation (minor)**: the hsx.vn notice page 2437411 was opened read-only in a browser before it was on the approved list, only to check that such pages render the notice text; it
+is one of the pages later cited. Nothing was clicked or submitted.
+
+**Evidence and limits**: see the private session log; open sourcing gaps are tracked there too. Merging is Harry's call.
