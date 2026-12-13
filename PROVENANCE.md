@@ -35,7 +35,7 @@ Sources are read-only: text was read with `git show <commit>:<path>`; no source 
 | `membership.eff_of_snapshot` | overnight-effect@2d6d993 | src/pit_build_membership.py | `eff_of_snapshot` | 2026-12-12 | unsupported snapshot months raise `ValueError` (was `KeyError`); the first-Monday expression is factored into the new `first_monday` helper (same result); docstring cites the rule's origin |
 | `membership.third_wed`, `membership.cutoff` | overnight-effect@2d6d993 | src/pit_reconstruct.py | `third_wed`, `cutoff` | 2026-12-12 | docstrings only |
 | `membership.cap_date` | overnight-effect@2d6d993 | src/pit_reconstruct.py | `cap_date` | 2026-12-12 | `DATA_START` (module global) is the `data_start` parameter |
-| `membership.ff_round` | overnight-effect@2d6d993 | src/pit_build_membership.py | `ff_round` | 2026-12-12 | docstring only |
+| `membership.ff_round` | overnight-effect@2d6d993 | src/pit_build_membership.py | `ff_round` | 2026-12-12 | `mode="nearest"` is the copied logic; the default `mode="up"` is HOSE's rule (v2.3 §3.3.5, 2019 amendment), added by the sourcing track |
 | `membership.rule_ad` | vn30-index-effect@f43f3fc | src/build_announcement_dates.py | `rule_ad` | 2026-12-12 | docstring only |
 | `membership.cap_factors` | overnight-effect@2d6d993 | src/pit_reconstruct.py | `cap_factors` | 2026-12-12 | none to the logic; the related-group labels are an argument (no group table ships) |
 | `membership.capping_factors`, `membership.rebuild` | overnight-effect@2d6d993 | src/pit_reconstruct.py | `main` (factor loop; daily reconstruction loop) | 2026-12-12 | frames and parameters instead of files and globals; variant, `data_start`, group and sector tables are arguments; published index series optional; nothing written |
@@ -95,3 +95,11 @@ comes from a vendor or a news site; vendor bar dates were used only as a private
 | price bands, HOSE resumption ±20% from 2016-09-12 | HOSE Decision 341/QĐ-SGDHCM (22/08/2016), restated in Decisions 66 and 352 | |
 
 `vibequant.reference` (loaders), `TradingCalendar.hose` and `BandTable.shipped` are new code.
+
+## VN30 membership and change tables (Part B of the reference-data track)
+
+`src/vibequant/reference/vn30_membership.csv` and `vn30_changes.csv` start from the merged membership table of vn30-index-effect@f43f3fc (Q8); every date's member
+set was re-derived from the HOSE document cited on its rows (HOSE originals on `staticfile.hsx.vn`, parsed with `vibequant.membership.parser` or, for the
+2012-2017 lists, a private parser) and equals that base on every date. Shares and free float come only from those parsed documents. No vendor, news or
+broker data is used. `docs/vn30_table_diff.md` compares the table with the earlier study table (overnight-effect@2d6d993); `docs/hose_index_rule_citations.md`
+lists the HOSE-Index rule citations. New code: `vibequant.reference.vn30_membership`, `vn30_changes`.
