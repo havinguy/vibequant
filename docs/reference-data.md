@@ -1,8 +1,8 @@
 # Shipped reference data
 
-Four small tables ship inside the package (`vibequant/reference/*.csv`, about 0.6 MB in total). Load them with `vibequant.reference`
+Five small tables ship inside the package (`vibequant/reference/*.csv`, about 0.6 MB in total). Load them with `vibequant.reference`
 (`holidays()`, `coverage()`, `bands()`, `vn30_membership()`, `vn30_changes()`) or through `TradingCalendar.hose`, `BandTable.shipped`
-and `members`. Every row links to the public HOSE, SSC or government document it comes from (`source_url`, `source_doc`, `source_date`,
+and `members`. Every row of the four sourced tables (all but the coverage table, which only summarises which years the holiday table covers) links to the public HOSE, SSC or government document it comes from (`source_url`, `source_doc`, `source_date`,
 `retrieved`). The documents are linked, not copied. Allowed hosts are listed in `vibequant.reference.SOURCE_DOMAINS`.
 
 ## HOSE holidays: `hose_holidays.csv`

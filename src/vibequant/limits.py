@@ -1,8 +1,7 @@
 """Price-limit (band) lookup and "did this move hit the limit?" tests.
 
-No band table ships in this module. A ``BandTable`` is built from rows of
-``(exchange, start, end, band, source)`` that you supply; the reference-data track will add a table
-re-sourced from public SSC/HOSE documents. Tick sizes are not handled here.
+A ``BandTable`` is built from rows of ``(exchange, start, end, band, source)`` that you supply, or loaded from
+the table that ships with the package (``BandTable.shipped()``), which is sourced from public SSC/HOSE documents. Tick sizes are not handled here.
 
 Four different "hit the limit" rules are in use across the studies this library came out of. They
 differ in more than the threshold, so ``limit_hit`` makes each ingredient a parameter:

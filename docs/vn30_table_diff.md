@@ -43,7 +43,7 @@ No HOSE notice or rule text states these quarter dates (the earlier table derive
 - Interpolated values in the earlier table (19 dates): 6 dates are re-sourced and take the HOSE figures; the other 13 dates ship membership only (10 re-dated, 3 not shipped).
 - Where the earlier "csv" or "mirror" values differ from the HOSE document, the HOSE document wins (2020-02-03: 1 share count; 2023-11: 1; 2024-05: 4); the earlier values came from a hand-compiled file and a broker copy.
 
-## Figures a HOSE notice revised after the list (44 cells)
+## Figures a HOSE notice revised after the list (44 rows, 46 cells)
 
 Each of these list figures was revised by a HOSE update or correction notice posted between the list and its effective date, and the notice states the new figure. The shipped row carries the notice figure, tier `hose_notice`, and cites the notice. All of them state the figure, so **none is left empty**. Counts: shares 42, free float 4.
 

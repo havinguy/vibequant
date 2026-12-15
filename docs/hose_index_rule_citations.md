@@ -1,6 +1,6 @@
 # HOSE-Index rule citations (Q34)
 
-What the sourcing track found for the rules the membership functions implement. Sources are HOSE documents on `hsx.vn` / `staticfile.hsx.vn`; "not read" means the document was not fetched or its text layer was unreadable.
+What was found for the rules the membership functions implement. Sources are HOSE documents on `hsx.vn` / `staticfile.hsx.vn`; "not read" means the document was not fetched or its text layer was unreadable.
 
 | function / rule | HOSE document and article | status |
 |---|---|---|
