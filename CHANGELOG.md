@@ -17,7 +17,7 @@ Highlights only.
   and the price-limit eras (`BandTable.shipped`, including minimum-only bands that raise `MinimumBandError`). Every row links to its public source.
 - **Reference data, VN30 (sourcing B):** VN30 membership on 50 dates and 122 changes, each citing a HOSE document, with four source tiers; `MissingSharesError`
   (no silent fill of a missing share count or free float); `ff_round` follows HOSE's round-up rule; rule citations for the HOSE-Index rules where a text was found.
-- **Numpy 2.5 compatibility (Q41):** explicit-unit timedeltas, with a warning-as-error test (merged separately; check that it is in before tagging).
+- **Numpy 2.5 compatibility (Q41):** explicit-unit timedeltas, with a warning-as-error test.
 - **Release prep (P5a):** documentation site source (built locally), runnable examples on synthetic data, disclaimer and data note, packaging checks.
 
 Known gaps are listed in the documentation (`docs/known-gaps.md`).
