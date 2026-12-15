@@ -16,10 +16,14 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def git(repo, *args):
-    cmd = ["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid",
+def git(repo, *args, env=None):
+    cmd = ["git", "-c", "user.name=test", "-c", "user.email=test@users.noreply.github.com",
            "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args]
-    return subprocess.run(cmd, cwd=repo, check=True, capture_output=True, text=True)
+    full_env = None
+    if env:
+        import os
+        full_env = {**os.environ, **env}
+    return subprocess.run(cmd, cwd=repo, check=True, capture_output=True, text=True, env=full_env)
 
 
 def run(repo, script, *args, stdin=None):
@@ -213,3 +217,76 @@ def test_prepublish_reference_file_over_1mb_in_history_is_a_hit(repo):
     (repo / "src/vibequant/reference/huge.csv").unlink()
     commit(repo, "remove it")
     assert run(repo, "prepublish_scan.sh") == 1
+
+
+# ---- prepublish scan S4: author / committer addresses ---------------------------------------------
+
+def scan_with_output(repo, *args):
+    r = subprocess.run(["bash", "scripts/prepublish_scan.sh", *args], cwd=repo, capture_output=True, text=True, check=False)
+    return r.returncode, r.stderr
+
+
+def commit_as(repo, rel, author=None, committer=None):
+    write(repo, rel)
+    git(repo, "add", rel)
+    env = {}
+    if author:
+        env["GIT_AUTHOR_EMAIL"] = author
+    if committer:
+        env["GIT_COMMITTER_EMAIL"] = committer
+    git(repo, "commit", "-q", "-m", f"add {rel}", env=env)
+    return git(repo, "rev-parse", "HEAD").stdout.strip()
+
+
+def test_prepublish_noreply_addresses_pass(repo):
+    (repo / "private").mkdir()
+    (repo / "private" / "leak_patterns.txt").write_text("NEVERMATCHES\n")
+    commit_as(repo, "a.txt", author="someone@users.noreply.github.com", committer="noreply@github.com")
+    assert run(repo, "prepublish_scan.sh") == 0
+
+
+def test_prepublish_flags_real_author_address_without_printing_it(repo):
+    (repo / "private").mkdir()
+    (repo / "private" / "leak_patterns.txt").write_text("NEVERMATCHES\n")
+    commit_as(repo, "a.txt", author="person@example.invalid")
+    code, err = scan_with_output(repo)
+    assert code == 1
+    assert "[S4]" in err and "author" in err
+    assert "person@example.invalid" not in err  # the address is only shown with --show
+    code, err = scan_with_output(repo, "--show")
+    assert code == 1 and "person@example.invalid" in err
+
+
+def test_prepublish_flags_real_committer_address(repo):
+    (repo / "private").mkdir()
+    (repo / "private" / "leak_patterns.txt").write_text("NEVERMATCHES\n")
+    commit_as(repo, "a.txt", committer="person@example.invalid")
+    code, err = scan_with_output(repo)
+    assert code == 1 and "committer" in err
+
+
+def test_prepublish_accepted_commit_passes_but_a_later_one_is_flagged(repo):
+    (repo / "private").mkdir()
+    (repo / "private" / "leak_patterns.txt").write_text("NEVERMATCHES\n")
+    sha = commit_as(repo, "a.txt", author="person@example.invalid")
+    (repo / "scripts" / "accepted_author_emails.txt").write_text(f"# accepted\n{sha} first commit\n")
+    assert run(repo, "prepublish_scan.sh") == 0
+    commit_as(repo, "b.txt", author="person@example.invalid")
+    assert run(repo, "prepublish_scan.sh") == 1
+
+
+def test_prepublish_flags_address_on_another_branch(repo):
+    (repo / "private").mkdir()
+    (repo / "private" / "leak_patterns.txt").write_text("NEVERMATCHES\n")
+    commit_as(repo, "a.txt")
+    git(repo, "checkout", "-q", "-b", "side")
+    commit_as(repo, "b.txt", author="person@example.invalid")
+    git(repo, "checkout", "-q", "-")
+    assert run(repo, "prepublish_scan.sh") == 1
+
+
+def test_shipped_accepted_list_holds_only_full_hashes_and_no_addresses():
+    text = (ROOT / "scripts" / "accepted_author_emails.txt").read_text()
+    assert "@" not in text
+    rows = [ln for ln in text.splitlines() if ln and not ln.startswith("#")]
+    assert rows and all(len(ln.split()[0]) == 40 for ln in rows)

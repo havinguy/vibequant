@@ -34,9 +34,9 @@ Runnable examples on synthetic data are in `examples/`. The documentation source
 
 ## Disclaimer
 
-*Draft for legal review: not yet cleared by a lawyer.* vibequant ships no price data and no data fetchers. The reference tables contain facts from public HOSE, SSC
+*This text has not been reviewed by a lawyer.* vibequant ships no price data and no data fetchers. The reference tables contain facts from public HOSE, SSC
 and government documents, each row linked to its source, with no document re-hosted. You must obtain your own data and follow each source's terms. No warranty;
-not investment advice; not legal clearance. See [`DISCLAIMER.md`](DISCLAIMER.md) and [`src/vibequant/reference/NOTICE.md`](src/vibequant/reference/NOTICE.md).
+not investment advice; not legal clearance. See [`DISCLAIMER.md`](https://github.com/havinguy/vibequant/blob/main/DISCLAIMER.md) and [`src/vibequant/reference/NOTICE.md`](https://github.com/havinguy/vibequant/blob/main/src/vibequant/reference/NOTICE.md).
 
 ## Licence
 

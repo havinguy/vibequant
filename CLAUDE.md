@@ -65,7 +65,7 @@ Open-source Python research-integrity library for Vietnamese equities. Name: `vi
 2. **CI** (`.github/workflows/ci.yml`, job `guard`): `scripts/check_generic.sh --all` on every push and
    pull request. Generic rules only; CI never sees the private patterns.
 3. **Before the repo is ever made public:** `scripts/prepublish_scan.sh` must exit 0. It scans every
-   ref's full history (`git log --all -p`) against `private/leak_patterns.txt` and the generic rules.
+   ref's full history (`git log --all -p`) against `private/leak_patterns.txt` and the generic rules, and checks that every author/committer address is a GitHub noreply address (S4; the seven commits Harry accepted are listed by hash in `scripts/accepted_author_emails.txt`).
 
 **Setup in every clone** (the hook is not active until `pre-commit install` has run):
 ```

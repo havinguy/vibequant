@@ -1,0 +1,11 @@
+# Commits accepted by Harry (2026-12-15) although their author or committer address is not a GitHub
+# noreply address: the seven GitHub "Merge pull request" commits made before "Keep my email addresses
+# private" was switched on. History is not rewritten. One full commit hash per line; the address itself is
+# never written here. scripts/prepublish_scan.sh (S4) flags every other commit with such an address.
+e19a916a3ed92885cb32da9f82a5b38becab28df Merge pull request #1 from havinguy/p2-core
+5a8dcee321064c1002fdb6a710ba3c4583985866 Merge pull request #2 from havinguy/p3-index-futures
+ef4ea86614913aa02e9fbf8aa8de8bc06bc7c032 Merge pull request #3 from havinguy/p4-scaffold
+f12d022e62a7ec07de7cf2ed37200f46dde223b4 Merge pull request #4 from havinguy/q41-timedelta
+e5ff4e73a7416d4485b8b32eee0992a3c0282445 Merge pull request #5 from havinguy/ref-part-a
+181dfc3ced41f63e58a215ae2cc4bfb780cf5433 Merge pull request #6 from havinguy/sourcing-b-vn30
+84e5f07f45c4889a04df0eca983223ee6ac04bb1 Merge pull request #7 from havinguy/p5a-release-prep
