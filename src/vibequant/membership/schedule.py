@@ -82,8 +82,8 @@ def rule_ad(eid: str):
 def third_wed(y, m):
     """The third Wednesday of a month."""
     d = pd.Timestamp(y, m, 1)
-    d += pd.Timedelta(days=(2 - d.weekday()) % 7)
-    return d + pd.Timedelta(days=14)
+    d += pd.Timedelta((2 - d.weekday()) % 7, unit="D")
+    return d + pd.Timedelta(14, unit="D")
 
 
 # from overnight-effect@2d6d993 src/pit_reconstruct.py (cutoff)
@@ -96,7 +96,7 @@ def cutoff(d):
     Note from the sourcing track: HOSE's own announcement day for the quarterly update was the 3rd *Monday* up to rules v3.1 and the 3rd
     Wednesday from v4.0 (see ``rule_ad``); this function uses the third Wednesday for every date.
     """
-    d = pd.Timestamp(d) - pd.Timedelta(days=5)
+    d = pd.Timestamp(d) - pd.Timedelta(5, unit="D")
     cands = [third_wed(y, m) for y in (d.year - 1, d.year) for m in (1, 4, 7, 10)]
     return max(c for c in cands if c <= d)
 
