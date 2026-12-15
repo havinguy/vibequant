@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased; release prepared, nothing published yet)
+## 0.1.0 (2026-12-15)
 
 Highlights only.
 
