@@ -1,5 +1,6 @@
 site_name: vibequant
 site_description: "The research-integrity toolkit for Vietnamese equities: bring your own data, get point-in-time correctness."
+site_url: https://havinguy.github.io/vibequant/
 repo_url: https://github.com/havinguy/vibequant
 theme:
   name: material

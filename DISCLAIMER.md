@@ -1,4 +1,4 @@
-**DRAFT for legal review: this wording has not been cleared by a lawyer.**
+**This text has not been reviewed by a lawyer.**
 
 - **No price data and no data fetchers.** vibequant ships no market prices, index levels or other price data, and no code that downloads
   data from any source. You must obtain your own data and follow the terms of each data source you use.

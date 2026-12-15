@@ -1,6 +1,6 @@
 # Data note for `src/vibequant/reference/`
 
-**DRAFT for legal review: this wording has not been cleared by a lawyer.**
+**This text has not been reviewed by a lawyer.**
 
 The MIT licence of this repository (see `LICENSE`) covers the **code**. The CSV files in this folder are **factual compilations**: dates, percentages, ticker
 lists and share counts that were read from public documents of the Ho Chi Minh City Stock Exchange (HOSE), the State Securities Commission (SSC) and Vietnamese
