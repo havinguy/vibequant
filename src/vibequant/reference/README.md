@@ -6,7 +6,7 @@ be sourced are simply absent.
 
 **Allowed sources**: HOSE (`hsx.vn`, `staticfile.hsx.vn`), the State Securities Commission (`ssc.gov.vn`), the Ministry of
 Finance and government legal gazettes (`vbpl.vn`, `chinhphu.vn`, `congbao.chinhphu.vn`), VSD (`vsd.vn`), and a HOSE or SSC
-document hosted by a third party with its URL as published. Never press, broker notes, news sites or price vendors.
+document hosted by a third party (recorded as `alt_source_url`, not as the primary source). Never press, broker notes, news sites or price vendors.
 
 ## `hose_holidays.csv`
 `date, type, name, source_url, source_doc, source_date, retrieved`

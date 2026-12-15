@@ -1,7 +1,7 @@
 """Review schedule and capping-date rules of the HOSE VN30 / VN100 reviews.
 
 None of these rules has been checked against a HOSE document inside this library. Each docstring says where
-the rule comes from; the citation of the HOSE rule text is a task of the reference-data sourcing track.
+the rule comes from; the HOSE rule text, where found, is cited in docs/hose_index_rule_citations.md.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ def eff_of_snapshot(s) -> pd.Timestamp:
 
     Rule as implemented in overnight-effect src/pit_build_membership.py (reviews effective on the first Monday of
     Feb and Aug, with quarterly cap-factor refreshes in May and Nov, as described in that study's
-    pit-vn30-rebuild-spec.md); HOSE citation pending (sourcing track). A holiday on that Monday moves the real
+    pit-vn30-rebuild-spec.md); HOSE citation pending: no HOSE text found (see docs/hose_index_rule_citations.md). A holiday on that Monday moves the real
     effective date to the next trading day: apply a trading calendar to the result.
     """
     d = pd.Timestamp(s)
@@ -92,8 +92,8 @@ def cutoff(d):
 
     Rule as implemented in overnight-effect src/pit_reconstruct.py; the "HOSE-Index Ground Rules v4.0" section
     numbers that study cites are §7.4-7.5 (cap limits) and §7.8 (iterative procedure), from an English translation
-    (the Vietnamese original prevails). The cutoff rule itself is not in that spec: HOSE citation pending (sourcing track).
-    Note from the sourcing track: HOSE's own announcement day for the quarterly update was the 3rd *Monday* up to rules v3.1 and the 3rd
+    (the Vietnamese original prevails). The cutoff rule itself is not in that spec: HOSE citation pending: no HOSE text found (see docs/hose_index_rule_citations.md).
+    Note: HOSE's own announcement day for the quarterly update was the 3rd *Monday* up to rules v3.1 and the 3rd
     Wednesday from v4.0 (see ``rule_ad``); this function uses the third Wednesday for every date.
     """
     d = pd.Timestamp(d) - pd.Timedelta(5, unit="D")
@@ -107,7 +107,7 @@ def cap_date(d, data_start=None):
     """Date whose prices fix the capping factors for effective date ``d``: ``cutoff(d)``, floored at ``data_start``.
 
     ``data_start`` is the first date you have prices for; an earlier cutoff then uses that day's prices (flag it).
-    Rule as implemented in overnight-effect src/pit_reconstruct.py; HOSE citation pending (sourcing track).
+    Rule as implemented in overnight-effect src/pit_reconstruct.py; HOSE citation pending: no HOSE text found (see docs/hose_index_rule_citations.md).
     """
     c = cutoff(d)
     return c if data_start is None else max(c, pd.Timestamp(data_start))

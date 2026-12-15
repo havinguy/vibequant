@@ -2,7 +2,8 @@
 
 A *snapshot table* has one row per ``(effective_date, ticker)`` and may carry any other columns (shares, free float,
 a ``source`` per row, an ``index`` column when several indexes share a table). A *change table* has one row per
-add or drop. No table ships with the library; bring your own, with a source for every change.
+add or drop. Only the VN30 tables ship with the library (``vibequant.reference``); for any other index, bring your own, with a
+source for every change.
 """
 
 from __future__ import annotations

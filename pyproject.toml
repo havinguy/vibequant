@@ -4,8 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vibequant"
-version = "0.0.0"
+version = "0.1.0"
 description = "Research-integrity toolkit for Vietnamese equities: bring your own data, get point-in-time correctness."
+readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -15,6 +16,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+docs = [
+    "mkdocs>=1.6",
+    "mkdocs-material>=9.5",
+    "mkdocstrings[python]>=0.26",
+]  # see requirements-docs.lock for the pinned set
 pdf = [
     "pdfplumber>=0.11.10",  # only the HOSE list parser needs it; imported lazily, so the core stays pandas + numpy
 ]
@@ -32,7 +38,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "vibequant.scaffold" = ["templates/*"]
-"vibequant.reference" = ["*.csv"]
+"vibequant.reference" = ["*.csv", "*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -5,9 +5,9 @@ You supply the prices, the membership table and the related-group table (which t
 
 Rules cited here: the cap limits and the iterative procedure are those of "HOSE-Index Ground Rules v4.0" §7.4-7.5 and
 §7.8 as cited (from an English translation; the Vietnamese original prevails) in overnight-effect's
-pit-vn30-rebuild-spec.md. HOSE citation of the 10% / 15% caps themselves pending (sourcing track): the HOSE summary of v4.0 (Decision
+pit-vn30-rebuild-spec.md. HOSE citation of the 10% / 15% caps themselves pending: the HOSE summary of v4.0 (Decision
 747/QĐ-SGDHCM, hsx.vn notice 1743452) confirms that §7.4 of v4.0 is the cap-limit section and that v4.0 *added* a 40% limit for a same-sector
-group in VN30 (absent in v3.1); ``cap_factors`` does not model that 40% limit (see docs/hose_index_rule_citations.md).
+group in VN30 (absent in v3.1); ``cap_factors(use_sector=True)`` can apply a 40% sector cap with sectors you supply; it is off by default and is not switched on by date (see docs/hose_index_rule_citations.md).
 """
 
 from __future__ import annotations

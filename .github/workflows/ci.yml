@@ -61,3 +61,65 @@ jobs:
       - name: Test (pytest, full public suite)
         run: |
           "$RUNNER_TEMP/latest-venv/bin/python" -m pytest -q
+
+  # P5a: the documentation builds strictly (local-only site, nothing is deployed) and every example runs on synthetic data.
+  docs:
+    name: Docs build (mkdocs --strict)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install the pinned docs tools and the package
+        run: |
+          python -m pip install -r requirements-docs.lock
+          python -m pip install -e . --no-deps
+      - name: mkdocs build --strict
+        run: NO_MKDOCS_2_WARNING=1 python -m mkdocs build --strict
+
+  examples:
+    name: Examples (synthetic data)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Fresh venv, install the package
+        run: |
+          python -m venv "$RUNNER_TEMP/ex-venv"
+          "$RUNNER_TEMP/ex-venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/ex-venv/bin/python" -m pip install .
+      - name: Run every example (warnings are errors)
+        run: |
+          for f in examples/*.py; do echo "== $f"; "$RUNNER_TEMP/ex-venv/bin/python" -W error "$f" > /dev/null; done
+
+  package:
+    name: Build sdist and wheel, install and smoke-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build and check
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check dist/*
+      - name: Wheel contents have the reference tables and no private or test folders
+        run: |
+          python - <<'PY'
+          import glob, zipfile
+          names = zipfile.ZipFile(glob.glob("dist/*.whl")[0]).namelist()
+          assert any(n.endswith("reference/hose_holidays.csv") for n in names)
+          assert not [n for n in names if n.startswith(("private", "tests", "tests_private", "docs"))], names
+          PY
+      - name: Install the wheel in a clean venv and run the CLI
+        run: |
+          python -m venv "$RUNNER_TEMP/w-venv"
+          "$RUNNER_TEMP/w-venv/bin/python" -m pip install dist/*.whl
+          "$RUNNER_TEMP/w-venv/bin/vibequant" --version
+          "$RUNNER_TEMP/w-venv/bin/vibequant" init "$RUNNER_TEMP/study" --title Smoke
+          "$RUNNER_TEMP/w-venv/bin/vibequant" check claims --root "$RUNNER_TEMP/study"

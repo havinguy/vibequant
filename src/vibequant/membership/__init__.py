@@ -1,6 +1,7 @@
 """Point-in-time index membership: tables, review schedule, capping and validation, and the HOSE list parser.
 
-No membership table, holiday table or group table ships with the library. The PDF parser (``membership.parser``)
+Only the VN30 point-in-time membership table ships with the library (``vibequant.reference.vn30_membership()``);
+for any other index, or for related-group tables, bring your own. The PDF parser (``membership.parser``)
 needs the optional extra ``pip install vibequant[pdf]``.
 """
 

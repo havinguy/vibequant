@@ -1,9 +1,9 @@
 """Trading-day arithmetic over a calendar you supply.
 
-No holiday table ships in this module. A ``TradingCalendar`` is built either from the trading dates
-you observed in your own data (``from_observed_dates``) or from a holiday table (``from_holidays``),
-whose rows must each carry a ``source`` naming the public document they come from. A holiday table
-that meets that rule is supplied by the reference-data track; until then, bring your own.
+A ``TradingCalendar`` is built from the trading dates you observed in your own data (``from_observed_dates``),
+from a holiday table (``from_holidays``) whose rows must each carry a ``source`` naming the public document they
+come from, or from the HOSE holiday table that ships with the package (``TradingCalendar.hose``) for the years it
+covers. For other years or exchanges, bring your own.
 
 Terms used below:
 
