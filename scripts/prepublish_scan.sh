@@ -13,6 +13,10 @@
 #   S2  the generic path rules (scripts/check_generic.sh G1-G3) against every path in every commit's tree.
 #   S3  the generic size rule (G4: 200 KB; 1 MB under src/vibequant/reference/) against every data-file blob
 #       ever committed.
+#   S4  author and committer addresses of every commit in every ref: each must be a GitHub noreply address
+#       (name@users.noreply.github.com or noreply@github.com). Any other address is a hit unless the commit's full
+#       hash is listed in scripts/accepted_author_emails.txt (Harry's decision, 2026-12-15, for seven existing
+#       merge commits). The hit line names the commit and the field, never the address (use --show locally).
 
 cd "$(git rev-parse --show-toplevel)" || exit 2
 PF="private/leak_patterns.txt"
@@ -84,9 +88,33 @@ if [ -n "$big" ]; then
   hits=$((hits + 1))
 fi
 
+# S4: author / committer addresses must be GitHub noreply addresses (or an accepted commit)
+ACCEPT="scripts/accepted_author_emails.txt"
+accepted=""
+[ -f "$ACCEPT" ] && accepted=$(grep -E '^[0-9a-f]{40}( |$)' "$ACCEPT" | cut -d' ' -f1)
+email_hits=0
+while IFS='|' read -r sha ae ce; do
+  for field in author committer; do
+    if [ "$field" = author ]; then e=$ae; else e=$ce; fi
+    e=$(printf '%s' "$e" | tr '[:upper:]' '[:lower:]')
+    case "$e" in
+      *@users.noreply.github.com | noreply@github.com) continue ;;
+    esac
+    if printf '%s\n' "$accepted" | grep -qx -- "$sha"; then continue; fi
+    echo "HIT [S4] commit ${sha:0:7}: $field address is not a GitHub noreply address" >&2
+    [ "$show" -eq 1 ] && echo "  ${sha:0:7}: $field = $e" >&2
+    email_hits=$((email_hits + 1))
+  done
+done <<EOF
+$(git log --all --format='%H|%ae|%ce')
+EOF
+if [ "$email_hits" -gt 0 ]; then
+  hits=$((hits + 1))
+fi
+
 if [ "$hits" -ne 0 ]; then
   echo "prepublish scan FAILED: $hits check(s) with hits. Do not publish." >&2
   exit 1
 fi
-echo "prepublish scan passed: no private pattern, path or size hit in any ref's history."
+echo "prepublish scan passed: no private pattern, path, size or author-address hit in any ref's history."
 exit 0
